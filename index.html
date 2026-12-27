@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="bay">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TORQUE &amp; TRUTH: Bay Command V35.4.12</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#38bdf8" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    /* ===== 4 THEMES (Zero External Dependencies) ===== */
+    :root, [data-theme="bay"] {
+      --bg: #0d1117; --bg2: #121821; --card: #161d28; --card2: #1c2533;
+      --border: #2a3444; --text: #e6edf3; --muted: #8b949e;
+      --cyan: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+      --shadow: 0 6px 20px rgba(0,0,0,.35);
+    }
+    [data-theme="amber"] {
+      --bg: #14100a; --bg2: #1c160e; --card: #241c12; --card2: #2e2417;
+      --border: #463520; --text: #fdebd0; --muted: #c9ab82;
+      --cyan: #f59e0b; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    }
+    [data-theme="red"] {
+      --bg: #12090a; --bg2: #1a0d0f; --card: #231215; --card2: #2e171b;
+      --border: #4a2329; --text: #fce7e9; --muted: #c79399;
+      --cyan: #d62828; --ok: #4ade80; --warn: #fbbf24; --bad: #ff4d4f;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9; --bg2: #e2e8f0; --card: #ffffff; --card2: #f8fafc;
+      --border: #cbd5e1; --text: #0f172a; --muted: #475569;
+      --cyan: #0284c7; --ok: #16a34a; --warn: #d97706; --bad: #dc2626;
+      --shadow: 0 4px 14px rgba(15,23,42,.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+      line-height: 1.4; overflow-x: hidden;
+    }
+    body.shop-xl { font-size: 112%; }
+
+    /* ===== LAYOUT ===== */
+    .app-shell { display: flex; flex: 1; min-height: 100vh; }
+    .sidebar {
+      width: 236px; background: var(--bg2); border-right: 1px solid var(--border);
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 4px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0;
+    }
+    .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sidebar-close { display: none; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-weight: 700; font-size: 12px; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 75; }
+    .sidebar-backdrop.open { display: block; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; flex: 1; min-width: 0; }
+    .brand h1 { font-size: 14px; font-weight: 900; letter-spacing: .04em; line-height: 1.1; white-space: nowrap; }
+    .brand span { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+    details.nav-sec { margin-top: 6px; }
+    details.nav-sec > summary {
+      list-style: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; text-transform: uppercase; letter-spacing: .9px;
+      color: var(--muted); padding: 7px 8px 5px; font-weight: 700;
+      user-select: none; border-radius: 7px;
+    }
+    details.nav-sec > summary::-webkit-details-marker { display: none; }
+    details.nav-sec > summary:hover { color: var(--text); background: var(--card); }
+    details.nav-sec > summary::after { content: "▸"; font-size: 10px; transition: transform .15s; }
+    details.nav-sec[open] > summary::after { transform: rotate(90deg); color: var(--cyan); }
+    .nav-sec-items { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+
+    .nav-row { display: flex; align-items: center; gap: 2px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 8px; flex: 1;
+      padding: 8px 10px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; text-align: left; transition: .15s;
+    }
+    .nav-btn:hover { background: var(--card); }
+    .nav-btn.active { background: var(--card2); border-color: var(--cyan); color: var(--cyan); }
+    .fav-star { background: transparent; border: 0; color: var(--muted); font-size: 14px; padding: 6px; border-radius: 7px; cursor: pointer; line-height: 1; }
+    .fav-star.on { color: var(--warn); }
+
+    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    /* ===== TOP BAR ===== */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--bg2); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 30; flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+    .menu-btn { display: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-weight: 700; }
+    .cmd-wrap { position: relative; flex: 1; max-width: 440px; }
+    .cmd-input {
+      width: 100%; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 13px; outline: none;
+    }
+    .cmd-input:focus { border-color: var(--cyan); }
+    .cmd-dd {
+      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      box-shadow: var(--shadow); max-height: 280px; overflow-y: auto; z-index: 60;
+    }
+    .cmd-dd.open { display: block; }
+    .cmd-item { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-bottom: 1px solid var(--border); }
+    .cmd-item:last-child { border-bottom: 0; }
+    .cmd-item.active, .cmd-item:hover { background: var(--card2); color: var(--cyan); }
+    .cmd-item small { color: var(--muted); font-size: 11px; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .timer-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; font-variant-numeric: tabular-nums;
+    }
+    .timer-pill.running { border-color: var(--ok); color: var(--ok); }
+
+    /* ===== COLLAPSIBLE TIMER DRAWER & DOCKS ===== */
+    .fr-strip {
+      display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px; background: var(--card2); border-bottom: 1px solid var(--border);
+    }
+    .fr-strip.open { display: flex; }
+
+    .pin-dock {
+      display: flex; align-items: center; gap: 6px; padding: 6px 14px;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      overflow-x: auto; white-space: nowrap; font-size: 12px;
+    }
+    .fav-bar {
+      display: none; align-items: center; gap: 6px; padding: 5px 14px;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      overflow-x: auto; white-space: nowrap; font-size: 12px;
+    }
+    .fav-bar.show { display: flex; }
+    .pin-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; background: var(--card);
+      border: 1px solid var(--border); cursor: pointer; font-weight: 600;
+    }
+    .pin-chip button { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: 800; padding: 0 2px; }
+
+    /* ===== CONTENT & CARDS ===== */
+    .content { padding: 14px; max-width: 1120px; width: 100%; margin: 0 auto; flex: 1; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .page-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .card-head h2 { font-size: 15px; font-weight: 800; }
+    .card-footer-acts {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--border);
+    }
+
+    details.declutter-sec {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 12px; box-shadow: var(--shadow); overflow: hidden;
+    }
+    details.declutter-sec > summary {
+      list-style: none; cursor: pointer; padding: 12px 14px;
+      font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); user-select: none;
+    }
+    details.declutter-sec > summary::-webkit-details-marker { display: none; }
+    details.declutter-sec > summary::after { content: "▸"; color: var(--muted); font-size: 13px; transition: transform .15s; }
+    details.declutter-sec[open] > summary::after { transform: rotate(90deg); color: var(--cyan); }
+    details.declutter-sec > .sec-body { padding: 12px 14px 14px; border-top: 1px solid var(--border); }
+
+    /* ===== FORMS & BUTTONS ===== */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .input, .select, textarea {
+      width: 100%; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg2); color: var(--text);
+      font-size: 13px; outline: none; font-family: inherit;
+    }
+    .input:focus, .select:focus, textarea:focus { border-color: var(--cyan); }
+    textarea { resize: vertical; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 8px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: .12s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 7px; }
+    .btn-primary { background: var(--cyan); color: #0b1120; border-color: var(--cyan); }
+    .btn-bad { border-color: var(--bad); color: var(--bad); }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--cyan); }
+    .chip.active { background: var(--cyan); color: #0b1120; border-color: var(--cyan); }
+    .bay-preview-list { display: flex; flex-direction: column; gap: 8px; }
+    .bay-preview-card {
+      text-align: left; width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg2); color: var(--text);
+      cursor: pointer; transition: .12s;
+    }
+    .bay-preview-card:hover { border-color: var(--cyan); }
+    .bay-preview-card.active { border-color: var(--cyan); background: var(--card2); }
+    .bay-preview-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; }
+    .bay-preview-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .bay-preview-concern { font-size: 12px; color: var(--text); margin-top: 4px; opacity: .9; }
+
+    .seq-badge {
+      padding: 6px 12px; border-radius: 999px; background: var(--cyan); color: #0b1120;
+      font-size: 13px; font-weight: 900; letter-spacing: .02em;
+    }
+    .seq-badge.done { background: var(--ok); }
+    .seq-count {
+      padding: 5px 10px; border-radius: 999px; background: var(--card2); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 800; color: var(--text);
+    }
+
+    /* ===== READOUTS & TABLES ===== */
+    .mini-readout {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+    }
+    .mini-readout .lbl { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .mini-readout .val { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; word-break: break-word; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .warn-txt { color: var(--warn); font-size: 12px; }
+    .bad-txt { color: var(--bad); font-size: 12px; }
+
+    .table-wrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; background: var(--bg2); }
+
+    /* ===== MODALS & TOAST ===== */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      z-index: 90; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow);
+    }
+    .toast {
+      position: fixed; bottom: calc(72px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      background: var(--card2); border: 1px solid var(--cyan); color: var(--text);
+      padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      display: none; align-items: center; gap: 10px; z-index: 120; box-shadow: var(--shadow);
+    }
+    .toast.show { display: flex; }
+
+    /* ===== SVG ===== */
+    .svg-box {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin-top: 10px;
+    }
+    .svg-box svg { max-width: 100%; height: auto; }
+    .bolt-node { cursor: pointer; }
+
+    /* ===== CUSTOM ENGINE GRID EDITOR ===== */
+    .cyl-custom-panel {
+      margin-top: 10px; padding: 11px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--bg2);
+    }
+    .cyl-grid-banks {
+      display: flex; flex-direction: column; gap: 10px; margin-top: 10px;
+    }
+    .cyl-bank-row {
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .cyl-bank-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .6px; color: var(--muted);
+    }
+    .cyl-slot-strip {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .cyl-slot-btn {
+      min-width: 44px; height: 40px; padding: 0 10px;
+      border-radius: 10px; border: 2px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: .12s;
+    }
+    .cyl-slot-btn:hover { border-color: var(--cyan); }
+    .cyl-slot-btn.selected {
+      border-color: var(--cyan); background: var(--cyan); color: #0b1120;
+    }
+    .cyl-slot-btn.dup {
+      border-color: var(--bad); color: var(--bad);
+    }
+    .cyl-slot-btn.selected.dup {
+      border-color: var(--bad); background: var(--bad); color: #fff;
+    }
+    .cyl-dup-warn {
+      margin-top: 8px; padding: 7px 10px; border-radius: 9px;
+      border: 1px solid var(--bad); background: rgba(239, 68, 68, 0.1);
+      color: var(--bad); font-size: 12px; font-weight: 700; display: none;
+    }
+    .cyl-inline-edit {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
+    }
+
+    /* ===== MOBILE BOTTOM BAR ===== */
+    .mob-bar { display: none; }
+    @media (max-width: 860px) {
+      .sidebar {
+        position: fixed; left: -248px; top: 0; z-index: 80; transition: left .2s;
+        box-shadow: var(--shadow); width: 240px;
+      }
+      .sidebar.open { left: 0; }
+      .sidebar-close { display: inline-flex; }
+      .menu-btn { display: inline-flex; }
+      .topbar-left { flex: 1 1 100%; order: 2; min-width: 0; }
+      .topbar-right { order: 1; margin-left: auto; }
+      .cmd-wrap { max-width: none; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mob-bar {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--bg2); border-top: 1px solid var(--border);
+        justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 50;
+      }
+      .mob-bar button {
+        background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 4px 8px;
+      }
+      .mob-bar button.active { color: var(--cyan); }
+      .content { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+      .input, .select, textarea { font-size: 16px; }
+    }
+
+    .print-only-val { display: none; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; display: block !important; overflow: visible !important; }
+      .app-shell, .main-wrap { display: block !important; min-height: 0 !important; }
+      .sidebar, .topbar, .fr-strip, .pin-dock, .fav-bar, .mob-bar, .toast, .modal-backdrop, .card-footer-acts, .sidebar-backdrop, #roBayTabs, #roAddBayBtn, #roDelBayBtn { display: none !important; }
+      .content { padding: 0 !important; max-width: none !important; }
+      .tab-panel { display: none !important; }
+      #tab-ro { display: block !important; }
+      .card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; box-shadow: none !important; padding: 14px !important; }
+      .input, .select, textarea { display: none !important; }
+      .print-only-val {
+        display: block !important;
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        overflow: visible !important;
+        border: 1px solid #ccc !important;
+        border-radius: 6px !important;
+        padding: 8px 10px !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 13px !important;
+        line-height: 1.45 !important;
+        min-height: 1.6em !important;
+      }
+      #roPrintBtn, #roCopyBtn, #roClearBtn { display: none !important; }
+      .field label { color: #333 !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand">
+        <div id="brandLogo"></div>
+        <div>
+          <h1>TORQUE &amp; TRUTH</h1>
+          <span>Bay Command V35.4.12</span>
+        </div>
+      </div>
+      <button class="sidebar-close" id="closeSidebarBtn" aria-label="Close menu">✕</button>
+    </div>
+
+    <div class="nav-row" style="margin-bottom:4px">
+      <button class="nav-btn active" data-tab="home">🏠 Bay Command Home</button>
+    </div>
+
+    <details class="nav-sec" data-navgrp="torque" open>
+      <summary>Torque &amp; Fit</summary>
+      <div class="nav-sec-items">
+        <div class="nav-row"><button class="nav-btn" data-tab="torque">🔧 Torque Grid</button><button class="fav-star" data-fav="torque" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="seq">🔩 Sequencer</button><button class="fav-star" data-fav="seq" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="wrench">📏 Wrench Swap</button><button class="fav-star" data-fav="wrench" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="tire">🛞 Tire &amp; Gear</button><button class="fav-star" data-fav="tire" title="Favorite">☆</button></div>
+      </div>
+    </details>
+
+    <details class="nav-sec" data-navgrp="diag" open>
+      <summary>Diagnose &amp; Specs</summary>
+      <div class="nav-sec-items">
+        <div class="nav-row"><button class="nav-btn" data-tab="diag">⚡ Diag &amp; Ref</button><button class="fav-star" data-fav="diag" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="conv">📐 Converters</button><button class="fav-star" data-fav="conv" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="dtc">🔍 DTC Lookup</button><button class="fav-star" data-fav="dtc" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="cyl">🔥 Misfire &amp; Cyl</button><button class="fav-star" data-fav="cyl" title="Favorite">☆</button></div>
+      </div>
+    </details>
+
+    <details class="nav-sec" data-navgrp="job" open>
+      <summary>Job &amp; Notes</summary>
+      <div class="nav-sec-items">
+        <div class="nav-row"><button class="nav-btn" data-tab="ro">📋 3C RO Write-Up</button><button class="fav-star" data-fav="ro" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="frlog">⏱&nbsp;&nbsp;Flat-Rate Log</button><button class="fav-star" data-fav="frlog" title="Favorite">☆</button></div>
+        <div class="nav-row"><button class="nav-btn" data-tab="notes">📝 Scratchpad &amp; Backup</button><button class="fav-star" data-fav="notes" title="Favorite">☆</button></div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- MAIN WRAP -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+        <div class="cmd-wrap">
+          <input class="cmd-input" id="cmdInput" placeholder="Quick cmd (Ctrl+K): 100 ft-lb, P0301, 13mm, 1/2, 265/70R17..." autocomplete="off" />
+          <div class="cmd-dd" id="cmdDd"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="timer-pill" id="timerPill" title="Click to open Flat-Rate Timer">⏱ 00:00:00 · 0%</button>
+        <button class="btn btn-sm" id="settingsBtn">⚙ Settings</button>
+      </div>
+    </header>
+
+    <!-- COLLAPSIBLE FLAT-RATE TIMER DRAWER -->
+    <div class="fr-strip" id="frStrip">
+      <button class="btn btn-sm btn-primary" id="frStartBtn">▶ Start</button>
+      <button class="btn btn-sm" id="frResetBtn">↺ Reset</button>
+      <label class="muted">Book Hrs:</label>
+      <input class="input" id="frBookHrs" type="number" step="0.1" min="0" value="1.5" style="width:78px" />
+      <span id="frEffText" class="muted">Eff: 0%</span>
+      <button class="btn btn-sm" id="frToRoBtn">→ RO</button>
+      <span id="frResetConfirm" style="display:none;gap:6px;align-items:center">
+        <span class="muted">Reset timer?</span>
+        <button class="btn btn-sm btn-bad" id="frConfirmResetBtn">Yes</button>
+        <button class="btn btn-sm" id="frCancelResetBtn">Cancel</button>
+      </span>
+    </div>
+
+    <!-- PINNED DOCK -->
+    <div class="pin-dock" id="pinDock">
+      <span class="muted" style="font-weight:700">PINNED:</span>
+      <div id="pinList" style="display:inline-flex;gap:6px"></div>
+      <button class="btn btn-sm" id="addPinBtn">+ Pin Note</button>
+    </div>
+
+    <!-- FAVORITES / RECENTS BAR -->
+    <div class="fav-bar" id="favBar"></div>
+
+    <main class="content">
+      <!-- TAB 0: BAY COMMAND HOME -->
+      <section class="tab-panel active" id="tab-home">
+        <div class="page-title">
+          <span>Bay Command Home</span>
+          <span class="muted" id="homeDateLabel">V35.4.12</span>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:12px">
+          <div class="mini-readout" style="cursor:pointer" onclick="window.__swTab('ro')">
+            <div class="lbl">Active Bays</div>
+            <div class="val" id="homeBayCount">1</div>
+          </div>
+          <div class="mini-readout" style="cursor:pointer" onclick="window.__swTab('frlog')">
+            <div class="lbl">Sold Hours (Total)</div>
+            <div class="val" id="homeFrTotal">0.0 hrs</div>
+          </div>
+          <div class="mini-readout" style="cursor:pointer" onclick="window.__swTab('frlog')">
+            <div class="lbl">Unflagged (Pending)</div>
+            <div class="val" id="homeFrUnflag" style="color:var(--warn)">0.0 hrs</div>
+          </div>
+          <div class="mini-readout" style="cursor:pointer" onclick="document.getElementById('frStrip').classList.toggle('open')">
+            <div class="lbl">Live Timer</div>
+            <div class="val" id="homeTimerVal">00:00:00</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Favorite Tools</h2>
+            <span class="muted" id="homeFavHint">Star any tool in the sidebar to pin it here</span>
+          </div>
+          <div class="grid-4" id="homeFavGrid"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Active Bays Snapshot</h2>
+              <button class="btn btn-sm" onclick="window.__swTab('ro')">Open 3C RO</button>
+            </div>
+            <div id="homeBayList" class="bay-preview-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Pinned Notes</h2>
+              <button class="btn btn-sm" onclick="document.getElementById('addPinBtn').click()">+ Pin</button>
+            </div>
+            <div id="homePinList" class="chip-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: TORQUE GRID -->
+      <section class="tab-panel" id="tab-torque">
+        <details class="declutter-sec" open>
+          <summary>Torque Unit Grid</summary>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="field"><label>Torque Value</label><input class="input" id="tqVal" type="number" step="any" value="100" /></div>
+              <div class="field"><label>Unit</label>
+                <select class="select" id="tqUnit">
+                  <option value="ftlb">ft-lb</option>
+                  <option value="nm">N·m</option>
+                  <option value="inlb">in-lb</option>
+                  <option value="kgm">kg-m</option>
+                  <option value="kgcm">kg-cm</option>
+                  <option value="inoz">in-oz</option>
+                </select>
+              </div>
+              <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" id="tqToRoBtn">→ RO</button></div>
+            </div>
+            <div class="chip-row" style="margin-top:8px">
+              <button class="chip" onclick="window.setTq(18,'ftlb')">18 ft-lb</button>
+              <button class="chip" onclick="window.setTq(35,'ftlb')">35 ft-lb</button>
+              <button class="chip" onclick="window.setTq(80,'ftlb')">80 ft-lb</button>
+              <button class="chip" onclick="window.setTq(100,'ftlb')">100 ft-lb</button>
+              <button class="chip" onclick="window.setTq(140,'ftlb')">140 ft-lb</button>
+            </div>
+            <div class="grid-3" style="margin-top:12px" id="tqOutGrid"></div>
+            <div class="card-footer-acts">
+              <button class="btn btn-sm" id="tqPinBtn">📌 Pin Spec</button>
+              <button class="btn btn-sm" id="tqCopyBtn">Copy Value</button>
+              <button class="btn btn-sm" id="tqToCfBtn">→ Crowfoot</button>
+              <button class="btn btn-sm" id="tqToSeqBtn">→ Sequencer</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="declutter-sec" id="cfSec">
+          <summary>Crowfoot / Torque Adapter Correction</summary>
+          <div class="sec-body">
+            <div class="grid-4">
+              <div class="field"><label>Target Torque</label><input class="input" id="cfTarget" type="number" step="any" value="100" /></div>
+              <div class="field"><label>Unit</label>
+                <select class="select" id="cfUnit">
+                  <option value="ftlb">ft-lb</option>
+                  <option value="nm">N·m</option>
+                  <option value="inlb">in-lb</option>
+                  <option value="kgm">kg-m</option>
+                  <option value="kgcm">kg-cm</option>
+                  <option value="inoz">in-oz</option>
+                </select>
+              </div>
+              <div class="field"><label>Wrench Length L (in)</label><input class="input" id="cfL" type="number" step="0.1" value="12" /></div>
+              <div class="field"><label>Adapter Ext E (in)</label><input class="input" id="cfE" type="number" step="0.1" value="2" /></div>
+            </div>
+            <div class="grid-2" style="margin-top:8px">
+              <div class="field"><label>Angle θ (deg)</label><input class="input" id="cfAng" type="number" step="any" value="0" /></div>
+              <div class="chip-row" style="align-items:flex-end">
+                <button class="chip" onclick="document.getElementById('cfAng').value=0;window.updateCf()">0° Straight Out</button>
+                <button class="chip" onclick="document.getElementById('cfAng').value=90;window.updateCf()">90° Turned</button>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <div class="mini-readout"><div class="lbl">Set Wrench To</div><div class="val" id="cfSetVal">85.7 ft-lb</div></div>
+              <div class="mini-readout"><div class="lbl">Uncorrected Applied</div><div class="val" id="cfActVal">116.7 ft-lb</div></div>
+            </div>
+            <p class="warn-txt" id="cfErr" style="margin-top:6px;display:none"></p>
+            <div class="card-footer-acts">
+              <button class="btn btn-sm" id="cfCopyBtn">Copy Result</button>
+              <button class="btn btn-sm" id="cfToRoBtn">→ RO</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- TAB 2: SEQUENCER -->
+      <section class="tab-panel" id="tab-seq">
+        <div class="card">
+          <div class="card-head">
+            <h2>Torque-Angle Sequencer</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="seq-count" id="seqCountBadge">0 / 5 torqued</span>
+              <span class="seq-badge" id="seqNextBadge">Next: #1</span>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>Pattern (Generic)</label>
+              <select class="select" id="seqPat">
+                <option value="2">2-Bolt Flange</option>
+                <option value="4">4-Lug Star</option>
+                <option value="5" selected>5-Lug Star</option>
+                <option value="6">6-Lug Star</option>
+                <option value="6vc">6-Bolt Valve Cover</option>
+                <option value="8">8-Lug Star</option>
+                <option value="10">10-Bolt Head</option>
+              </select>
+            </div>
+            <div class="field"><label>Stage</label>
+              <select class="select" id="seqStage">
+                <option value="s1">Pass 1: Snug</option>
+                <option value="s2">Pass 2: Final Torque</option>
+                <option value="s3">Pass 3: +Angle TTY</option>
+              </select>
+            </div>
+            <div class="field"><label>TTY Angle (°)</label><input class="input" id="seqDeg" type="number" step="15" value="90" /></div>
+          </div>
+          <p class="muted" id="seqSpecNote" style="margin-top:6px;display:none"></p>
+          <div id="seqSwitchConfirm" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--warn);background:var(--bg2)">
+            <span class="warn-txt" id="seqSwitchMsg">Switch pattern and clear current progress?</span>
+            <button class="btn btn-sm btn-bad" id="seqConfirmSwitchBtn">Clear &amp; Switch</button>
+            <button class="btn btn-sm" id="seqCancelSwitchBtn">Cancel</button>
+          </div>
+          <p class="muted" id="seqOrderText" style="margin-top:6px"></p>
+          <p class="muted" id="seqFlatsText" style="margin-top:2px"></p>
+          <div class="svg-box" id="seqSvgBox"></div>
+          <div class="chip-row" id="seqBtnGrid" style="margin-top:10px"></div>
+          <p class="muted" style="margin-top:6px">Numbers indicate tightening order, not physical bolt positions. Generic pattern only. Verify OEM sequence.</p>
+          <div class="card-footer-acts">
+            <button class="btn btn-sm" id="seqResetBtn">↺ Reset Stage</button>
+            <button class="btn btn-sm" id="seqToRoBtn">→ RO</button>
+            <span id="seqResetConfirm" style="display:none;gap:6px;align-items:center">
+              <span class="muted">Reset stage?</span>
+              <button class="btn btn-sm btn-bad" id="seqConfirmResetBtn">Yes</button>
+              <button class="btn btn-sm" id="seqCancelResetBtn">Cancel</button>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: WRENCH SWAP -->
+      <section class="tab-panel" id="tab-wrench">
+        <div class="card">
+          <div class="card-head">
+            <h2>Wrench &amp; Socket Swap</h2>
+            <button class="btn btn-sm" id="wrToRoBtn">→ RO</button>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>Input System</label>
+              <select class="select" id="wrSys">
+                <option value="mm">Metric (mm)</option>
+                <option value="sae">SAE (Inches)</option>
+              </select>
+            </div>
+            <div class="field"><label>Size (e.g. 13 or 1/2)</label>
+              <input class="input" id="wrVal" list="saePresets" value="13" />
+              <datalist id="saePresets">
+                <option value="1/4"><option value="5/16"><option value="3/8"><option value="7/16"><option value="1/2">
+                <option value="9/16"><option value="5/8"><option value="11/16"><option value="3/4"><option value="13/16">
+                <option value="7/8"><option value="15/16"><option value="1"><option value="1-1/16"><option value="1-1/8"><option value="1-1/4">
+              </datalist>
+            </div>
+            <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" id="wrFlipBtn">⇄ Flip</button></div>
+          </div>
+          <div class="grid-3" style="margin-top:10px">
+            <div class="mini-readout"><div class="lbl">Closest Match</div><div class="val" id="wrMatch">—</div></div>
+            <div class="mini-readout"><div class="lbl">Clearance Delta</div><div class="val" id="wrDelta">—</div></div>
+            <div class="mini-readout"><div class="lbl">Verdict</div><div class="val" id="wrVerdict">—</div></div>
+          </div>
+          <div class="svg-box" id="wrSvgBox"></div>
+          <details class="declutter-sec" style="margin-top:10px">
+            <summary>Show Full Side-by-Side Reference Table</summary>
+            <div class="sec-body">
+              <div class="table-wrap"><table><thead><tr><th>Metric (mm)</th><th>Decimal (in)</th><th>Closest SAE</th><th>Diff (mm)</th></tr></thead><tbody id="wrFullTable"></tbody></table></div>
+            </div>
+          </details>
+          <div class="card-footer-acts">
+            <button class="btn btn-sm" id="wrPinBtn">📌 Pin Spec</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: TIRE & GEAR -->
+      <section class="tab-panel" id="tab-tire">
+        <details class="declutter-sec" open>
+          <summary>Tire Size Comparator</summary>
+          <div class="sec-body">
+            <div class="grid-2">
+              <div class="field"><label>Stock Tire (e.g. 265/70R17)</label><input class="input" id="tStock" value="265/70R17" /></div>
+              <div class="field"><label>New Tire (e.g. 285/70R17)</label><input class="input" id="tNew" value="285/70R17" /></div>
+            </div>
+            <div class="grid-3" style="margin-top:10px">
+              <div class="mini-readout"><div class="lbl">Nominal Dia Change</div><div class="val" id="tPct">—</div></div>
+              <div class="mini-readout"><div class="lbl">Ride Height (Nom.)</div><div class="val" id="tHeight">—</div></div>
+              <div class="mini-readout"><div class="lbl">Actual @ 60 mph (Est.)</div><div class="val" id="tSpd60">—</div></div>
+            </div>
+            <div class="svg-box" id="tSvgBox"></div>
+            <p class="muted" style="margin-top:6px;text-align:center">NOMINAL DIAMETER — actual rolling diameter varies by brand, wear &amp; load.</p>
+            <details class="declutter-sec" style="margin-top:10px">
+              <summary>Show Comparison + Speedo Table</summary>
+              <div class="sec-body"><div class="table-wrap"><table><thead><tr><th>Speedo</th><th>Estimated Actual MPH</th></tr></thead><tbody id="tSpdTable"></tbody></table></div></div>
+            </details>
+            <div class="card-footer-acts">
+              <button class="btn btn-sm" id="tToGearBtn">→ Gear Ratio</button>
+              <button class="btn btn-sm" id="tToRoBtn">→ RO</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="declutter-sec" id="gearSec">
+          <summary>Gear Ratio / RPM / Speed (Est., no drivetrain slip)</summary>
+          <div class="sec-body">
+            <div class="grid-4">
+              <div class="field"><label>Nominal Tire Dia (in)</label><input class="input" id="gDia" type="number" step="0.1" value="31.6" /></div>
+              <div class="field"><label>Trans Gear</label><input class="input" id="gGear" type="number" step="0.01" value="0.75" /></div>
+              <div class="field"><label>Final Drive</label><input class="input" id="gFd" type="number" step="0.01" value="3.73" /></div>
+              <div class="field"><label>Speed (MPH)</label><input class="input" id="gMph" type="number" step="1" value="70" /></div>
+            </div>
+            <div class="mini-readout" style="margin-top:10px"><div class="lbl">Est. Engine RPM (no slip)</div><div class="val" id="gRpmOut">—</div></div>
+            <div class="card-footer-acts">
+              <button class="btn btn-sm" id="gPullBtn">Pull New Tire Dia</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- TAB 5: DIAG & REF -->
+      <section class="tab-panel" id="tab-diag">
+        <div class="page-title">
+          <span>Diag &amp; Ref</span>
+          <span class="muted">General guidelines — verify OEM specs</span>
+        </div>
+
+        <div class="chip-row" style="margin-bottom:12px" id="diagFilters">
+          <button class="chip active" data-df="all">All</button>
+          <button class="chip" data-df="batt">Battery CCA</button>
+          <button class="chip" data-df="wire">Wire Drop</button>
+          <button class="chip" data-df="ac">A/C P/T</button>
+          <button class="chip" data-df="trim">Fuel Trims</button>
+          <button class="chip" data-df="cool">Coolant Mix</button>
+          <button class="chip" data-df="draw">Parasitic Draw</button>
+          <button class="chip" data-df="sensor">Sensor Scaler</button>
+          <button class="chip" data-df="maf">MAF / VE%</button>
+          <button class="chip" data-df="brake">Brakes</button>
+          <button class="chip" data-df="ohm">Ohm's Law</button>
+          <button class="chip" data-df="cheat">Cheat Sheet</button>
+        </div>
+
+        <!-- 1. Battery EST. SOC & CCA -->
+        <div class="card diag-card" data-dg="batt">
+          <div class="card-head"><h2>Battery EST. SOC &amp; CCA</h2><button class="btn btn-sm" onclick="window.addRo('Battery (' + document.getElementById('batType').value.toUpperCase() + '): ' + document.getElementById('bSoc').textContent + ', ' + document.getElementById('bCcaAdj').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>Battery Type</label>
+              <select class="select" id="batType"><option value="flooded" selected>Flooded</option><option value="agm">AGM</option><option value="efb">EFB</option></select>
+            </div>
+            <div class="field"><label>Rest OCV (V)</label><input class="input" id="bVolt" type="number" step="0.01" value="12.60" /></div>
+            <div class="field"><label>Rated CCA</label><input class="input" id="bRated" type="number" step="10" value="650" /></div>
+            <div class="field"><label>Measured CCA</label><input class="input" id="bMeas" type="number" step="10" value="610" /></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="mini-readout"><div class="lbl">Est. SOC (Rested)</div><div class="val" id="bSoc">~95%</div></div>
+            <div class="mini-readout"><div class="lbl">Measured / Rated CCA</div><div class="val" id="bCcaAdj">94% CCA</div></div>
+          </div>
+          <p class="muted" style="margin-top:6px">Check after surface charge dissipates (rested). SOC ≠ battery health.</p>
+        </div>
+
+        <!-- 2. Wire Voltage Drop -->
+        <div class="card diag-card" data-dg="wire">
+          <div class="card-head"><h2>Wire Voltage Drop</h2><button class="btn btn-sm" onclick="window.addRo('Wire drop: ' + document.getElementById('wDrop').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>Amps</label><input class="input" id="wAmp" type="number" step="any" value="15" /></div>
+            <div class="field"><label>Length (ft)</label><input class="input" id="wLen" type="number" step="any" value="10" /></div>
+            <div class="field"><label>Gauge (AWG)</label>
+              <select class="select" id="wAwg">
+                <option value="0.001">10 AWG</option><option value="0.00159">12 AWG</option>
+                <option value="0.00252" selected>14 AWG</option><option value="0.00402">16 AWG</option>
+                <option value="0.00639">18 AWG</option>
+              </select>
+            </div>
+            <div class="field"><label>Path</label>
+              <select class="select" id="wMult">
+                <option value="2" selected>2× Round-Trip</option>
+                <option value="1">1× Single-Leg</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="mini-readout"><div class="lbl">Voltage Drop</div><div class="val" id="wDrop">—</div></div>
+            <div class="mini-readout"><div class="lbl">Recommended Min AWG (≤0.5V)</div><div class="val" id="wMinAwg">—</div></div>
+          </div>
+        </div>
+
+        <!-- 3. A/C P/T -->
+        <div class="card diag-card" data-dg="ac">
+          <div class="card-head"><h2>A/C P/T &amp; Superheat / Subcool</h2><button class="btn btn-sm" onclick="window.addRo('A/C (' + (document.getElementById('acSide').value === 'low' ? 'Low Side' : 'High Side') + '): ' + document.getElementById('acRef').value + ' @ ' + document.getElementById('acPsi').value + ' psi, Sat ' + document.getElementById('acSat').textContent + ', ' + document.getElementById('acShSc').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>Refrigerant</label><select class="select" id="acRef"><option value="R-134a">R-134a</option><option value="R-1234yf">R-1234yf</option></select></div>
+            <div class="field"><label>Side / Mode</label><select class="select" id="acSide"><option value="low" selected>Low Side (Superheat)</option><option value="high">High Side (Subcooling)</option></select></div>
+            <div class="field"><label>Gauge PSI</label><input class="input" id="acPsi" type="number" step="1" value="35" /></div>
+            <div class="field"><label>Line Temp (°F)</label><input class="input" id="acLine" type="number" step="1" value="50" /></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="mini-readout"><div class="lbl">Saturation Temp</div><div class="val" id="acSat">40°F</div></div>
+            <div class="mini-readout"><div class="lbl" id="acShScLbl">Superheat</div><div class="val" id="acShSc">10°F</div></div>
+          </div>
+          <p class="muted" id="acNote" style="margin-top:6px">General R-134a P/T reference (~1 atm sea level). Verify target specs against vehicle-specific service info.</p>
+        </div>
+
+        <!-- 4. Fuel Trim Analyzer -->
+        <div class="card diag-card" data-dg="trim">
+          <div class="card-head"><h2>Fuel Trim Analyzer</h2><button class="btn btn-sm" onclick="window.addRo('Fuel Trim: B1 ' + document.getElementById('ftB1').textContent + ', B2 ' + document.getElementById('ftB2').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>B1 STFT (%)</label><input class="input" id="ftB1S" type="number" step="0.5" value="2" /></div>
+            <div class="field"><label>B1 LTFT (%)</label><input class="input" id="ftB1L" type="number" step="0.5" value="4" /></div>
+            <div class="field"><label>B2 STFT (%)</label><input class="input" id="ftB2S" type="number" step="0.5" value="1" /></div>
+            <div class="field"><label>B2 LTFT (%)</label><input class="input" id="ftB2L" type="number" step="0.5" value="3" /></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="mini-readout"><div class="lbl">Bank 1 Total</div><div class="val" id="ftB1">+6.0%</div></div>
+            <div class="mini-readout"><div class="lbl">Bank 2 Total</div><div class="val" id="ftB2">+4.0%</div></div>
+          </div>
+          <p class="muted" id="ftPat" style="margin-top:6px">Pattern: Near neutral (general ±10% guideline). Not a definitive diagnosis.</p>
+        </div>
+
+        <!-- 5. Coolant Mix & Partial Drain-Refill -->
+        <div class="card diag-card" data-dg="cool">
+          <div class="card-head">
+            <h2>Coolant Mix Calculator</h2>
+            <button class="btn btn-sm" id="clToRoBtn">→ RO</button>
+          </div>
+          <div class="grid-4">
+            <div class="field"><label>System Capacity (qt)</label><input class="input" id="clCap" type="number" step="any" min="0" value="12" /></div>
+            <div class="field"><label>Existing Conc. (%)</label><input class="input" id="clExist" type="number" step="any" min="0" max="100" value="30" /></div>
+            <div class="field"><label>Target Conc. (%)</label><input class="input" id="clTarget" type="number" step="any" min="0" max="100" value="50" /></div>
+            <div class="field"><label>Drained Amount (qt)</label><input class="input" id="clDrain" type="number" step="any" min="0" value="6" /></div>
+          </div>
+          <div class="chip-row" style="margin-top:8px" id="clModeRow">
+            <button class="chip active" type="button" data-clmode="A">Final Concentration</button>
+            <button class="chip" type="button" data-clmode="B">Required Replacement Mix</button>
+          </div>
+          <div id="clModeAPanel" style="margin-top:8px">
+            <div class="grid-2">
+              <div class="field"><label>Replacement Conc. (%)</label><input class="input" id="clNewMix" type="number" step="any" min="0" max="100" value="100" /></div>
+              <div class="mini-readout"><div class="lbl">Est. Final Concentration</div><div class="val" id="clFinalOut">65%</div></div>
+            </div>
+          </div>
+          <div id="clModeBPanel" style="margin-top:8px;display:none">
+            <div class="grid-3">
+              <div class="mini-readout"><div class="lbl">Required Replacement Mix</div><div class="val" id="clReqMixOut">—</div></div>
+              <div class="mini-readout"><div class="lbl">Concentrate to Add</div><div class="val" id="clReqConcOut">—</div></div>
+              <div class="mini-readout"><div class="lbl">Distilled Water to Add</div><div class="val" id="clReqWaterOut">—</div></div>
+            </div>
+          </div>
+          <p class="warn-txt" id="clErr" style="margin-top:6px;display:none"></p>
+          <div class="mini-readout" style="margin-top:8px">
+            <div class="lbl">Full System Mix (Assumes an empty cooling system)</div>
+            <div class="val"><span id="clConc">6.0 qt</span> conc / <span id="clWater">6.0 qt</span> water</div>
+          </div>
+          <p class="muted" style="margin-top:6px">General mixing estimate. Assumes uniform coolant concentration and accurate drained volume.</p>
+        </div>
+
+        <!-- 6. Parasitic Draw -->
+        <div class="card diag-card" data-dg="draw">
+          <div class="card-head"><h2>Parasitic Draw (Fuse mV Drop)</h2><button class="btn btn-sm" onclick="window.addRo('Parasitic draw: ' + document.getElementById('pdMa').textContent)">→ RO</button></div>
+          <div class="grid-3">
+            <div class="field"><label>Meter Reading (mV)</label><input class="input" id="pdMv" type="number" step="0.1" value="0.4" /></div>
+            <div class="field"><label>Fuse Type / Rating</label>
+              <select class="select" id="pdFuse">
+                <option value="mini10">Mini 10A (~7.8 mΩ)</option>
+                <option value="mini15">Mini 15A (~4.6 mΩ)</option>
+                <option value="mini20" selected>Mini 20A (~3.1 mΩ)</option>
+                <option value="mini30">Mini 30A (~1.9 mΩ)</option>
+                <option value="minilp20">Mini LP 20A (~3.3 mΩ)</option>
+                <option value="maxi30">Maxi 30A (~1.5 mΩ)</option>
+                <option value="other">Other / Unsupported</option>
+              </select>
+            </div>
+            <div class="field"><label>Spec Guideline mA (Opt.)</label><input class="input" id="pdMax" type="number" step="5" value="" placeholder="e.g. 50" /></div>
+          </div>
+          <div class="mini-readout" style="margin-top:8px"><div class="lbl">Est. Draw (mA)</div><div class="val" id="pdMa">—</div></div>
+          <p class="muted" id="pdNote" style="margin-top:6px">Approximate fuse resistance only; verify draw with ammeter for OEM spec.</p>
+        </div>
+
+        <!-- 7. Linear Sensor Scaler -->
+        <div class="card diag-card" data-dg="sensor">
+          <div class="card-head"><h2>Linear Sensor Scaler</h2><button class="btn btn-sm" onclick="window.addRo('Sensor ' + document.getElementById('snV').value + 'V = ' + document.getElementById('snOut').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>Low V</label><input class="input" id="snV0" type="number" step="0.1" value="0.5" /></div>
+            <div class="field"><label>High V</label><input class="input" id="snV1" type="number" step="0.1" value="4.5" /></div>
+            <div class="field"><label>Scale Max</label><input class="input" id="snMax" type="number" step="1" value="100" /></div>
+            <div class="field"><label>Measured V</label><input class="input" id="snV" type="number" step="0.01" value="2.5" /></div>
+          </div>
+          <div class="mini-readout" style="margin-top:8px"><div class="lbl">Scaled Output (from 0)</div><div class="val" id="snOut">—</div></div>
+        </div>
+
+        <!-- 8. MAF / VE% Estimator -->
+        <div class="card diag-card" data-dg="maf">
+          <div class="card-head"><h2>MAF / VE% Estimator</h2><button class="btn btn-sm" onclick="window.addRo('VE%: ' + document.getElementById('veOut').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>Disp (L)</label><input class="input" id="veL" type="number" step="0.1" value="2.5" /></div>
+            <div class="field"><label>RPM</label><input class="input" id="veRpm" type="number" step="100" value="5500" /></div>
+            <div class="field"><label>MAF (g/s)</label><input class="input" id="veMaf" type="number" step="0.1" value="115" /></div>
+            <div class="field"><label>IAT (°F)</label><input class="input" id="veIat" type="number" step="1" value="80" /></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="field"><label>MAP kPa (absolute)</label><input class="input" id="veMap" type="number" step="1" value="101" /></div>
+            <div class="mini-readout"><div class="lbl">Est. VE% (4-stroke)</div><div class="val" id="veOut">—</div></div>
+          </div>
+          <p class="muted" style="margin-top:6px">4-stroke ideal-gas model; MAP is absolute pressure (kPa).</p>
+        </div>
+
+        <!-- 9. Brake Pad Usable Thickness -->
+        <div class="card diag-card" data-dg="brake">
+          <div class="card-head"><h2>Usable Brake Pad Thickness Remaining</h2><button class="btn btn-sm" onclick="window.addRo('Brake pad usable thickness remaining: ' + document.getElementById('brPct').textContent)">→ RO</button></div>
+          <div class="grid-4">
+            <div class="field"><label>New Pad (mm)</label><input class="input" id="brNew" type="number" step="0.5" value="10" /></div>
+            <div class="field"><label>Measured (mm)</label><input class="input" id="brCur" type="number" step="0.5" value="6" /></div>
+            <div class="field"><label>Min Spec (mm)</label><input class="input" id="brMin" type="number" step="0.5" value="2" /></div>
+            <div class="mini-readout"><div class="lbl">Usable Thickness</div><div class="val" id="brPct">50%</div></div>
+          </div>
+          <p class="muted" style="margin-top:6px">Percentage of usable thickness remaining above minimum spec (not a mileage prediction).</p>
+        </div>
+
+        <!-- 10. Ohm's Law -->
+        <div class="card diag-card" data-dg="ohm">
+          <div class="card-head"><h2>Ohm's Law</h2><button class="btn btn-sm" onclick="window.addRo('Ohm\'s Law: ' + document.getElementById('oOut').textContent)">→ RO</button></div>
+          <div class="grid-3">
+            <div class="field"><label>Volts (V)</label><input class="input" id="oV" type="number" step="any" value="12" /></div>
+            <div class="field"><label>Amps (A)</label><input class="input" id="oA" type="number" step="any" value="4" /></div>
+            <div class="mini-readout"><div class="lbl">Ohms / Watts</div><div class="val" id="oOut">3.0 Ω · 48 W</div></div>
+          </div>
+        </div>
+
+        <!-- 11. Cheat Sheet -->
+        <div class="card diag-card" data-dg="cheat">
+          <div class="card-head"><h2>Quick Shop Reference Cheat Sheet (General Guidelines)</h2></div>
+          <div class="table-wrap" style="margin-top:0">
+            <table>
+              <thead><tr><th>System / Check</th><th>General Guideline</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><b>Battery Resting OCV</b></td><td>~12.6 V (Flooded)</td><td>Allow surface charge to dissipate; verify OEM AGM/EFB spec.</td></tr>
+                <tr><td><b>Charging Voltage</b></td><td>~13.8–14.8 V</td><td>Varies with smart-charging / temperature compensation.</td></tr>
+                <tr><td><b>Voltage Drop (12V)</b></td><td>≤ 0.2 V gnd · ≤ 0.5 V loaded</td><td>Typical general guideline; check under load.</td></tr>
+                <tr><td><b>Fuel Trim Total</b></td><td>Within ±10% typical</td><td>General pattern indicator only; compare idle vs. RPM.</td></tr>
+                <tr><td><b>Parasitic Draw</b></td><td>Varies by vehicle</td><td>Allow modules to sleep; verify OEM spec.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: CONVERTERS -->
+      <section class="tab-panel" id="tab-conv">
+        <details class="declutter-sec" open>
+          <summary>General Shop Unit Converter</summary>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="field"><label>Value</label><input class="input" id="cVal" type="number" step="any" value="1" /></div>
+              <div class="field"><label>Conversion</label>
+                <select class="select" id="cType">
+                  <option value="qt_l">Quarts → Liters</option>
+                  <option value="l_qt">Liters → Quarts</option>
+                  <option value="psi_bar">PSI → Bar</option>
+                  <option value="f_c">°F → °C</option>
+                  <option value="c_f">°C → °F</option>
+                  <option value="in_mm">Inches → mm</option>
+                  <option value="mm_in">mm → Inches</option>
+                </select>
+              </div>
+              <div class="mini-readout"><div class="lbl">Result</div><div class="val" id="cOut">0.946 L</div></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="declutter-sec">
+          <summary>Fraction (1/64") / Decimal / mm</summary>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="field"><label>mm Input</label><input class="input" id="fMm" type="number" step="0.01" value="12.7" /></div>
+              <div class="mini-readout"><div class="lbl">Nearest Fraction</div><div class="val" id="fFrac">1/2"</div></div>
+              <div class="mini-readout"><div class="lbl">Decimal (in)</div><div class="val" id="fDec">0.500"</div></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="declutter-sec">
+          <summary>Drill &amp; Tap Chart (75% Thread — 32 Entries)</summary>
+          <div class="sec-body">
+            <input class="input" id="dtSearch" placeholder="Filter e.g. M8, 3/8, UNC..." />
+            <div class="table-wrap"><table><thead><tr><th>Tap Size</th><th>Tap Drill</th><th>Decimal (in)</th></tr></thead><tbody id="dtTable"></tbody></table></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- TAB 7: DTC LOOKUP (All 81 Offline Codes) -->
+      <section class="tab-panel" id="tab-dtc">
+        <div class="card">
+          <div class="card-head"><h2>DTC Lookup</h2><span class="muted" id="dtcCount"></span></div>
+          <input class="input" id="dtcSearch" placeholder="Search code or keyword (P0300, lean, evap, turbo, CAN)..." />
+          <div class="table-wrap"><table><thead><tr><th>Code</th><th>Description</th><th></th></tr></thead><tbody id="dtcTable"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 8: 3C RO WRITE-UP -->
+      <section class="tab-panel" id="tab-ro">
+        <div class="card">
+          <div class="card-head">
+            <h2>3C RO Write-Up</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm" id="roAddBayBtn">+ Bay</button>
+              <button class="btn btn-sm btn-bad" id="roDelBayBtn">Del Bay</button>
+            </div>
+          </div>
+          <div class="chip-row" id="roBayTabs"></div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="field"><label>Vehicle / RO #</label><input class="input" id="roVeh" placeholder="2020 F-150 · RO #1042" /><div class="print-only-val" id="roVehPrint"></div></div>
+            <div class="field"><label>Mileage / Tech</label><input class="input" id="roMeta" placeholder="84,210 mi" /><div class="print-only-val" id="roMetaPrint"></div></div>
+          </div>
+          <div class="field" style="margin-top:8px"><label>Concern</label><textarea id="roConcern" rows="2"></textarea><div class="print-only-val" id="roConcernPrint"></div></div>
+          <div class="field" style="margin-top:8px"><label>Cause</label><textarea id="roCause" rows="2"></textarea><div class="print-only-val" id="roCausePrint"></div></div>
+          <div class="field" style="margin-top:8px"><label>Correction</label><textarea id="roCorr" rows="4"></textarea><div class="print-only-val" id="roCorrPrint"></div></div>
+          <div class="card-footer-acts" id="roActs">
+            <button class="btn btn-sm btn-primary" id="roCopyBtn">Copy 3C</button>
+            <button class="btn btn-sm" id="roPrintBtn">Print / PDF</button>
+            <button class="btn btn-sm btn-bad" id="roClearBtn">Clear Bay</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 9: FLAT-RATE JOB LOG -->
+      <section class="tab-panel" id="tab-frlog">
+        <div class="card">
+          <div class="card-head">
+            <h2>Flat-Rate Job Log</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm" id="frCsvBtn">↓ Export CSV (Sheets)</button>
+              <button class="btn btn-sm" id="frGoogleBtn">☁ Google Sheets Sync</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:10px">
+            <div class="mini-readout"><div class="lbl">Total Sold Hours</div><div class="val" id="frTotHrs">0.0 hrs</div></div>
+            <div class="mini-readout"><div class="lbl">Flagged (Paid)</div><div class="val" id="frFlagHrs" style="color:var(--ok)">0.0 hrs</div></div>
+            <div class="mini-readout"><div class="lbl">Unflagged (Pending)</div><div class="val" id="frUnflagHrs" style="color:var(--warn)">0.0 hrs</div></div>
+          </div>
+
+          <div class="grid-4">
+            <div class="field"><label>RO #</label><input class="input" id="frjRo" placeholder="1042" /></div>
+            <div class="field"><label>Date</label><input class="input" id="frjDate" type="date" /></div>
+            <div class="field"><label>Labor Hrs</label><input class="input" id="frjHrs" type="number" step="0.1" min="0" placeholder="1.5" /></div>
+            <div class="field"><label>Status</label>
+              <select class="select" id="frjFlag">
+                <option value="0">Unflagged (Pending)</option>
+                <option value="1">Flagged (Paid)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="field"><label>Job Description</label><input class="input" id="frjDesc" placeholder="Front brakes + rotors, coolant flush..." /></div>
+            <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" id="frjAddBtn">+ Log Job</button></div>
+          </div>
+
+          <div class="chip-row" style="margin-top:10px">
+            <button class="chip active" data-frfilter="all">All</button>
+            <button class="chip" data-frfilter="unflagged">Unflagged Only</button>
+            <button class="chip" data-frfilter="flagged">Flagged Only</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>RO #</th><th>Job</th><th>Hrs</th><th>Flagged</th><th></th></tr></thead>
+              <tbody id="frjTable"></tbody>
+            </table>
+          </div>
+          <div class="card-footer-acts">
+            <span class="muted">Tip: Click <b>↓ Export CSV (Sheets)</b> to open directly in Google Sheets with formula-injection protection.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 10: MISFIRE & CYL -->
+      <section class="tab-panel" id="tab-cyl">
+        <div class="page-title">
+          <span>Misfire &amp; Cylinder Reference</span>
+          <span class="muted">Firing orders &amp; coil/plug swap log</span>
+        </div>
+
+        <details class="declutter-sec" open>
+          <summary>Cylinder Location &amp; Firing Order</summary>
+          <div class="sec-body">
+            <div class="grid-2">
+              <div class="field"><label>Engine Preset</label><select class="select" id="cylPreset"></select></div>
+              <div class="field"><label>Firing Order</label><input class="input" id="cylOrder" placeholder="e.g. 1-3-4-2" /></div>
+            </div>
+            <div class="grid-2" style="margin-top:8px">
+              <div class="field"><label>Engine Name</label><input class="input" id="cylName" placeholder="e.g. VW 2.5L I5, Buick 3800..." /></div>
+              <div class="field"><label>Block Layout</label>
+                <select class="select" id="cylLayout">
+                  <option value="i3">Inline 3</option>
+                  <option value="i4">Inline 4</option>
+                  <option value="i5">Inline 5</option>
+                  <option value="i6">Inline 6 (Front-to-Back)</option>
+                  <option value="v6_odd">V6 (Odd / Even)</option>
+                  <option value="v6_seq">V6 (Sequential 1-2-3 / 4-5-6)</option>
+                  <option value="v8_gm">V8 (GM 1-3-5-7 / 2-4-6-8)</option>
+                  <option value="v8_ford">V8 (Ford 1-2-3-4 / 5-6-7-8)</option>
+                  <option value="h4">Boxer H4</option>
+                  <option value="custom">Custom Grid (Tap to Renumber)</option>
+                </select>
+              </div>
+            </div>
+            <div class="cyl-custom-panel" id="cylCustomEditor" style="display:none">
+              <div class="grid-4">
+                <div class="field"><label>Block Shape</label>
+                  <select class="select" id="cgShape">
+                    <option value="inline">Inline</option>
+                    <option value="vblock" selected>V-Block / Flat (2-bank)</option>
+                  </select>
+                </div>
+                <div class="field"><label>Cylinders</label>
+                  <select class="select" id="cgCount"></select>
+                </div>
+                <div class="field"><label>Orientation</label>
+                  <select class="select" id="cgOrient">
+                    <option value="front">Front ↑ (top)</option>
+                    <option value="firewall">Firewall ↑ (reversed)</option>
+                  </select>
+                </div>
+                <div class="field" style="justify-content:flex-end">
+                  <button class="btn btn-sm" type="button" id="cgResetOrderBtn">↺ Reset Order</button>
+                </div>
+              </div>
+              <div class="grid-2" style="margin-top:8px" id="cgBankLabelRow">
+                <div class="field"><label>Bank 1 Label</label><input class="input" id="cgB1Label" placeholder="Bank 1 (Driver / Left)" /></div>
+                <div class="field"><label>Bank 2 Label</label><input class="input" id="cgB2Label" placeholder="Bank 2 (Pass / Right)" /></div>
+              </div>
+              <div class="cyl-grid-banks" id="cgGridBanks"></div>
+              <div class="cyl-dup-warn" id="cgDupWarn"></div>
+              <div class="cyl-inline-edit" id="cgInlineEdit" style="display:none">
+                <span class="muted" id="cgSlotHint">Slot #1:</span>
+                <input class="input" id="cgNumInput" type="number" min="1" max="99" style="width:74px" />
+                <button class="btn btn-sm btn-primary" type="button" id="cgApplyNumBtn">Set #</button>
+                <button class="btn btn-sm" type="button" id="cgIncNumBtn">+1</button>
+                <span class="muted" style="font-size:11px">Tap a slot to select; tap another to swap, or set a number.</span>
+              </div>
+            </div>
+            <p class="warn-txt" id="cylWarn" style="margin-top:6px;display:none"></p>
+            <div class="card-footer-acts" style="margin-top:8px;padding-top:8px">
+              <button class="btn btn-sm" id="cylNewBtn">+ New</button>
+              <button class="btn btn-sm btn-primary" id="cylSaveBtn">💾 Save Engine</button>
+              <button class="btn btn-sm btn-bad" id="cylDelBtn">Del</button>
+            </div>
+            <div class="svg-box" id="cylSvgBox"></div>
+            <p class="muted" id="cylNote" style="margin-top:6px;text-align:center"></p>
+          </div>
+        </details>
+
+        <details class="declutter-sec" open>
+          <summary>Misfire Coil / Plug Swapper</summary>
+          <div class="sec-body">
+            <div class="grid-4">
+              <div class="field"><label>Part</label><select class="select" id="swPart"><option>Coil</option><option>Plug</option><option>Injector</option></select></div>
+              <div class="field"><label>From Cyl</label><input class="input" id="swFrom" type="text" inputmode="numeric" value="3" /></div>
+              <div class="field"><label>To Cyl</label><input class="input" id="swTo" type="text" inputmode="numeric" value="1" /></div>
+              <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" id="swAddBtn">+ Log Swap</button></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Part</th><th>Swap</th><th></th></tr></thead><tbody id="swTable"></tbody></table></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- TAB 11: NOTES & SCRATCHPAD -->
+      <section class="tab-panel" id="tab-notes">
+        <details class="declutter-sec" open>
+          <summary>Quick Bay Scratchpad &amp; Backup (.json)</summary>
+          <div class="sec-body">
+            <textarea id="scratch" rows="4" placeholder="Write quick notes, part numbers, or measurements..."></textarea>
+            <div class="card-footer-acts">
+              <button class="btn btn-sm" id="pinScratchBtn">📌 Pin Note</button>
+              <button class="btn btn-sm" id="exportJsonBtn">↓ Export Backup .json</button>
+              <button class="btn btn-sm" id="importJsonBtn">↑ Import Backup .json</button>
+              <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+            </div>
+            <p class="bad-txt" id="importErrMsg" style="margin-top:8px;display:none"></p>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="card-head"><h2>⚙ Settings</h2><button class="btn btn-sm" id="closeSettingsBtn">✕</button></div>
+    <div class="field" style="margin-bottom:10px">
+      <label>Theme</label>
+      <div class="chip-row" id="themeRow">
+        <button class="chip" data-th="bay">Bay Dark</button>
+        <button class="chip" data-th="amber">Night Amber</button>
+        <button class="chip" data-th="red">Stealth Red</button>
+        <button class="chip" data-th="light">Shop Light</button>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px">
+      <div class="field"><label>Custom Accent</label><input class="input" type="color" id="accentPicker" value="#38bdf8" style="height:38px;padding:2px" /></div>
+      <div class="field" style="justify-content:flex-end"><button class="btn" id="resetAccentBtn">↺ Reset Accent</button></div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <label>Startup Screen</label>
+      <select class="select" id="startupSelect">
+        <option value="home">Bay Command Home</option>
+        <option value="last">Last Used Tool</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <button class="btn" id="sfxBtn">🔊 SFX: Normal</button>
+      <button class="btn" id="xlBtn">A+ Shop XL: Off</button>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+      <div class="muted" id="storageStatus">Schema v35 · Ready</div>
+      <div class="card-footer-acts" id="recoveryRow" style="display:none;margin-top:8px">
+        <button class="btn btn-sm" id="restoreRecoveryBtn">↺ Restore Pre-Import Recovery</button>
+      </div>
+      <div class="card-footer-acts" id="resetRow">
+        <button class="btn btn-bad btn-sm" id="fullResetBtn">↺ Full Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT CONFIRM MODAL -->
+<div class="modal-backdrop" id="importConfirmModal">
+  <div class="modal">
+    <div class="card-head"><h2>↑ Confirm Backup Import</h2><button class="btn btn-sm" id="closeImportModalBtn">✕</button></div>
+    <p id="importSummaryText" style="margin:0 0 10px;line-height:1.5;font-size:13px"></p>
+    <p class="muted" style="margin:0">Your current saved data will be copied to a local recovery snapshot automatically before replacing.</p>
+    <div class="card-footer-acts">
+      <button class="btn btn-primary btn-sm" id="confirmImportBtn">Replace Saved Data</button>
+      <button class="btn btn-sm" id="cancelImportBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN NOTE MODAL -->
+<div class="modal-backdrop" id="pinNoteModal">
+  <div class="modal">
+    <div class="card-head"><h2>📌 Pin Note</h2><button class="btn btn-sm" id="closePinModalBtn">✕</button></div>
+    <div class="field" style="margin-bottom:12px">
+      <label>Note Text</label>
+      <input class="input" id="pinNoteInput" placeholder="e.g. Rear caliper bracket: 85 ft-lb" />
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" id="cancelPinModalBtn">Cancel</button>
+      <button class="btn btn-primary" id="savePinModalBtn">📌 Pin</button>
+    </div>
+  </div>
+</div>
+
+<!-- EASTER EGG MODAL -->
+<div class="modal-backdrop" id="eggModal">
+  <div class="modal">
+    <div class="card-head"><h2 id="eggTitle">Easter Egg</h2><button class="btn btn-sm" id="closeEggBtn">✕</button></div>
+    <p id="eggMsg" style="margin-bottom:14px;line-height:1.5;font-size:14px"></p>
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-primary" id="okEggBtn">Got It</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM BAR -->
+<nav class="mob-bar">
+  <button class="active" data-tab="home">🏠<span>Home</span></button>
+  <button data-tab="torque">🔧<span>Torque</span></button>
+  <button data-tab="wrench">📏<span>Wrench</span></button>
+  <button data-tab="diag">⚡<span>Diag</span></button>
+  <button data-tab="frlog">⏱<span>FL Log</span></button>
+  <button data-tab="notes">📝<span>Notes</span></button>
+</nav>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button class="btn btn-sm btn-primary" id="toastUndo" style="display:none">Undo</button></div>
+
+<script>
+(() => {
+  const KEY = "bay_command_state_v16";
+  const RECOVERY_KEY = "bay_command_state_v16_recovery";
+  const $ = id => document.getElementById(id);
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+  function parseStrictNum(raw) {
+    const s = String(raw ?? "").trim();
+    if (s === "") return { ok: false, val: NaN };
+    const n = Number(s);
+    return Number.isFinite(n) ? { ok: true, val: n } : { ok: false, val: NaN };
+  }
+  function safeDiv(num, den) {
+    if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return null;
+    const r = num / den;
+    return Number.isFinite(r) ? r : null;
+  }
+  function isPlainObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+
+  /* Inline App Icon */
+  $("brandLogo").innerHTML = `<svg viewBox="0 0 64 64" width="32" height="32" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#0d1117" stroke="currentColor" stroke-width="4"/><path d="M22 44L42 24" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="21" cy="45" r="5" fill="currentColor"/><circle cx="43" cy="23" r="6" fill="none" stroke="currentColor" stroke-width="4"/></svg>`;
+
+  /* Schema & State Normalization */
+  const DEFAULT_STATE = {
+    schemaVersion: 35, lastSavedAt: null,
+    theme: "bay", accent: "", xl: false, sfx: 1, startupScreen: "home",
+    navOpen: { torque: true, diag: true, job: true },
+    favs: [], recents: [],
+    pins: ["100 ft-lb = 135.6 N·m"],
+    swaps: [],
+    seqByStage: { s1: [], s2: [], s3: [] },
+    seqByPattern: {},
+    frJobs: [],
+    frTimer: { running: false, startedAt: null, elapsedMs: 0, bookHrs: 1.5 },
+    bays: [{ veh: "Bay 1", meta: "", concern: "", cause: "", corr: "" }],
+    bayIdx: 0, scratch: "", customEngines: []
+  };
+
+  function normalizeState(raw) {
+    const src = isPlainObj(raw) ? raw : {};
+    const s = Object.assign({}, DEFAULT_STATE, src);
+    s.navOpen = Object.assign({ torque: true, diag: true, job: true }, isPlainObj(src.navOpen) ? src.navOpen : {});
+    s.favs = Array.isArray(src.favs) ? src.favs.filter(f => typeof f === "string" && f !== "home") : [];
+    s.recents = Array.isArray(src.recents) ? src.recents.filter(r => typeof r === "string").slice(0, 4) : [];
+    s.pins = Array.isArray(src.pins) ? src.pins.filter(p => typeof p === "string") : [];
+    s.swaps = Array.isArray(src.swaps) ? src.swaps.filter(isPlainObj).map(w => ({ part: String(w.part ?? "Coil"), from: String(w.from ?? "1"), to: String(w.to ?? "2") })) : [];
+    s.frJobs = Array.isArray(src.frJobs) ? src.frJobs.filter(isPlainObj).map(j => ({
+      ro: String(j.ro ?? "—"), date: String(j.date ?? ""), desc: String(j.desc ?? "Job"),
+      hrs: Number.isFinite(Number(j.hrs)) ? Number(j.hrs) : 0, flagged: !!j.flagged
+    })) : [];
+    s.bays = (Array.isArray(src.bays) && src.bays.length)
+      ? src.bays.filter(isPlainObj).map((b, i) => ({
+          veh: String(b.veh ?? `Bay ${i + 1}`), meta: String(b.meta ?? ""),
+          concern: String(b.concern ?? ""), cause: String(b.cause ?? ""), corr: String(b.corr ?? "")
+        }))
+      : [{ veh: "Bay 1", meta: "", concern: "", cause: "", corr: "" }];
+    s.bayIdx = Math.max(0, Math.min(s.bays.length - 1, Number.isInteger(src.bayIdx) ? src.bayIdx : 0));
+    s.customEngines = Array.isArray(src.customEngines) ? src.customEngines.filter(isPlainObj) : [];
+    const seq = isPlainObj(src.seqByStage) ? src.seqByStage : {};
+    const legacySeq = Array.isArray(src.seqDone) ? src.seqDone.filter(n => Number.isFinite(Number(n))).map(Number) : [];
+    s.seqByStage = {
+      s1: Array.isArray(seq.s1) ? seq.s1.filter(n => Number.isFinite(Number(n))).map(Number) : legacySeq,
+      s2: Array.isArray(seq.s2) ? seq.s2.filter(n => Number.isFinite(Number(n))).map(Number) : [],
+      s3: Array.isArray(seq.s3) ? seq.s3.filter(n => Number.isFinite(Number(n))).map(Number) : []
+    };
+    const rawPat = isPlainObj(src.seqByPattern) ? src.seqByPattern : {};
+    s.seqByPattern = {};
+    Object.keys(rawPat).forEach(k => {
+      const entry = isPlainObj(rawPat[k]) ? rawPat[k] : {};
+      s.seqByPattern[k] = {
+        s1: Array.isArray(entry.s1) ? entry.s1.filter(n => Number.isFinite(Number(n))).map(Number) : [],
+        s2: Array.isArray(entry.s2) ? entry.s2.filter(n => Number.isFinite(Number(n))).map(Number) : [],
+        s3: Array.isArray(entry.s3) ? entry.s3.filter(n => Number.isFinite(Number(n))).map(Number) : []
+      };
+    });
+    if (!Object.keys(s.seqByPattern).length && (s.seqByStage.s1.length || s.seqByStage.s2.length || s.seqByStage.s3.length)) {
+      s.seqByPattern["5"] = {
+        s1: [...s.seqByStage.s1],
+        s2: [...s.seqByStage.s2],
+        s3: [...s.seqByStage.s3]
+      };
+    }
+    const t = isPlainObj(src.frTimer) ? src.frTimer : {};
+    s.frTimer = {
+      running: !!t.running,
+      startedAt: (t.running && Number.isFinite(Number(t.startedAt))) ? Number(t.startedAt) : null,
+      elapsedMs: (Number.isFinite(Number(t.elapsedMs)) && Number(t.elapsedMs) >= 0) ? Number(t.elapsedMs) : 0,
+      bookHrs: (Number.isFinite(Number(t.bookHrs)) && Number(t.bookHrs) >= 0) ? Number(t.bookHrs) : 1.5
+    };
+    s.scratch = typeof src.scratch === "string" ? src.scratch : "";
+    s.theme = ["bay","amber","red","light"].includes(src.theme) ? src.theme : "bay";
+    s.accent = typeof src.accent === "string" ? src.accent : "";
+    s.xl = !!src.xl;
+    s.sfx = [0,1,2].includes(Number(src.sfx)) ? Number(src.sfx) : 1;
+    s.startupScreen = ["home","last"].includes(src.startupScreen) ? src.startupScreen : "home";
+    s.schemaVersion = 35;
+    return s;
+  }
+
+  function validateImportPayload(parsed) {
+    if (!isPlainObj(parsed)) return { ok: false, error: "Backup root must be a JSON object." };
+    const knownKeys = ["theme","accent","xl","sfx","startupScreen","navOpen","favs","recents","pins","swaps","seqByStage","seqDone","frJobs","frTimer","bays","bayIdx","scratch","customEngines","schemaVersion","lastSavedAt"];
+    if (!knownKeys.some(k => Object.prototype.hasOwnProperty.call(parsed, k))) return { ok: false, error: "File does not contain recognizable Bay Command data." };
+    if ("bays" in parsed && (!Array.isArray(parsed.bays) || parsed.bays.some(b => !isPlainObj(b)))) return { ok: false, error: "Invalid 'bays' array in backup." };
+    if ("frJobs" in parsed && (!Array.isArray(parsed.frJobs) || parsed.frJobs.some(j => !isPlainObj(j)))) return { ok: false, error: "Invalid 'frJobs' array in backup." };
+    if ("pins" in parsed && (!Array.isArray(parsed.pins) || parsed.pins.some(p => typeof p !== "string"))) return { ok: false, error: "Invalid 'pins' list in backup." };
+    if ("customEngines" in parsed && (!Array.isArray(parsed.customEngines) || parsed.customEngines.some(e => !isPlainObj(e)))) return { ok: false, error: "Invalid 'customEngines' list in backup." };
+    if ("frTimer" in parsed && !isPlainObj(parsed.frTimer)) return { ok: false, error: "Invalid 'frTimer' object in backup." };
+    if ("seqByStage" in parsed && !isPlainObj(parsed.seqByStage)) return { ok: false, error: "Invalid 'seqByStage' object in backup." };
+    const normalized = normalizeState(parsed);
+    return {
+      ok: true, state: normalized,
+      summary: { bays: normalized.bays.length, jobs: normalized.frJobs.length, pins: normalized.pins.length, engines: normalized.customEngines.length, vLegacy: !("schemaVersion" in parsed) }
+    };
+  }
+
+  let state = normalizeState({});
+  let storageOk = true;
+  let pendingImportState = null;
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) state = normalizeState(JSON.parse(saved));
+  } catch (e) { storageOk = false; }
+
+  function save() {
+    state.lastSavedAt = new Date().toISOString();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    updateStorageStatus();
+  }
+  function updateStorageStatus() {
+    const el = $("storageStatus"); if (!el) return;
+    if (!storageOk) { el.textContent = "⚠ Storage unavailable — changes won't persist"; el.style.color = "var(--bad)"; }
+    else { el.textContent = `Schema v${state.schemaVersion} · Last saved: ${state.lastSavedAt ? new Date(state.lastSavedAt).toLocaleTimeString() : "—"}`; el.style.color = "var(--muted)"; }
+    const recRow = $("recoveryRow");
+    if (recRow) recRow.style.display = localStorage.getItem(RECOVERY_KEY) ? "flex" : "none";
+  }
+
+  /* Toast with Undo */
+  let toastTimer = null;
+  function toast(msg, onUndo) {
+    $("toastMsg").textContent = msg;
+    const u = $("toastUndo");
+    if (onUndo) { u.style.display = "inline-flex"; u.onclick = () => { onUndo(); $("toast").classList.remove("show"); }; }
+    else u.style.display = "none";
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), onUndo ? 5000 : 2400);
+  }
+  function copyText(t) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      toast(ok ? `Copied: ${t}` : "Copy failed");
+    } catch { toast("Copy failed"); }
+  }
+  window.copyText = copyText;
+
+  /* Audio SFX */
+  let actx = null;
+  function beep(freq = 600, dur = 0.03) {
+    if (state.sfx === 0) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = freq; g.gain.value = state.sfx === 2 ? 0.06 : 0.025;
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch {}
+  }
+
+  /* Collapsible Sidebar Group Persistence */
+  document.querySelectorAll("details.nav-sec").forEach(d => {
+    const k = d.dataset.navgrp;
+    if (k in state.navOpen) d.open = !!state.navOpen[k];
+    d.addEventListener("toggle", () => { state.navOpen[k] = d.open; save(); });
+  });
+
+  /* Theme / Settings */
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    if (state.accent) document.documentElement.style.setProperty("--cyan", state.accent);
+    else document.documentElement.style.removeProperty("--cyan");
+    document.body.classList.toggle("shop-xl", !!state.xl);
+    $("xlBtn").textContent = `A+ Shop XL: ${state.xl ? "On" : "Off"}`;
+    $("sfxBtn").textContent = state.sfx === 0 ? "🔇 SFX: Off" : state.sfx === 1 ? "🔉 SFX: Soft" : "🔊 SFX: Normal";
+    if ($("startupSelect")) $("startupSelect").value = ["home","last"].includes(state.startupScreen) ? state.startupScreen : "home";
+    document.querySelectorAll("[data-th]").forEach(b => b.classList.toggle("active", b.dataset.th === state.theme));
+  }
+  $("settingsBtn").onclick = () => { updateStorageStatus(); $("settingsModal").classList.add("open"); };
+  $("closeSettingsBtn").onclick = () => $("settingsModal").classList.remove("open");
+  document.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { state.theme = b.dataset.th; state.accent = ""; save(); applyTheme(); beep(620); });
+  $("accentPicker").oninput = e => { state.accent = e.target.value; save(); applyTheme(); };
+  $("resetAccentBtn").onclick = () => { state.accent = ""; save(); applyTheme(); toast("Accent reset"); };
+  $("xlBtn").onclick = () => { state.xl = !state.xl; save(); applyTheme(); };
+  $("sfxBtn").onclick = () => { state.sfx = (state.sfx + 1) % 3; save(); applyTheme(); beep(720); };
+  $("startupSelect").onchange = () => { state.startupScreen = ["home","last"].includes($("startupSelect").value) ? $("startupSelect").value : "home"; save(); toast("Startup screen saved"); };
+  $("restoreRecoveryBtn").onclick = () => {
+    try {
+      const rec = localStorage.getItem(RECOVERY_KEY);
+      if (!rec) return toast("No recovery snapshot found");
+      localStorage.setItem(KEY, rec); location.reload();
+    } catch { toast("Failed to restore recovery snapshot"); }
+  };
+  function bindFullReset() {
+    const btn = $("fullResetBtn"); if (!btn) return;
+    btn.onclick = () => {
+      $("resetRow").innerHTML = `<span class="muted">Erase all data?</span> <button class="btn btn-bad btn-sm" id="confirmEraseBtn">Yes, Erase</button> <button class="btn btn-sm" id="cancelEraseBtn">Cancel</button>`;
+      $("confirmEraseBtn").onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+      $("cancelEraseBtn").onclick = () => { $("resetRow").innerHTML = `<button class="btn btn-bad btn-sm" id="fullResetBtn">↺ Full Reset</button>`; bindFullReset(); };
+    };
+  }
+  bindFullReset();
+
+  /* Navigation + Favorites / Recents */
+  const TAB_NAMES = { home:"Home", torque:"Torque Grid", seq:"Sequencer", wrench:"Wrench Swap", tire:"Tire & Gear", diag:"Diag & Ref", conv:"Converters", dtc:"DTC Lookup", cyl:"Misfire & Cyl", ro:"3C RO", frlog:"Flat-Rate Log", notes:"Scratchpad" };
+  function switchTab(id, isBoot = false) {
+    if (!TAB_NAMES[id]) id = "home";
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + id));
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+    if (id !== "home" && !isBoot) {
+      state.recents = [id, ...state.recents.filter(x => x !== id && x !== "home")].slice(0, 4);
+    }
+    save(); renderFavBar(); renderHome(); closeSidebar();
+  }
+  function openSidebar() { $("sidebar").classList.add("open"); $("sidebarBackdrop").classList.add("open"); }
+  function closeSidebar() { $("sidebar").classList.remove("open"); $("sidebarBackdrop").classList.remove("open"); }
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { switchTab(b.dataset.tab); beep(520); });
+  $("menuBtn").onclick = openSidebar; $("closeSidebarBtn").onclick = closeSidebar; $("sidebarBackdrop").onclick = closeSidebar;
+
+  function syncFavStars() {
+    document.querySelectorAll(".fav-star").forEach(b => {
+      const on = state.favs.includes(b.dataset.fav);
+      b.classList.toggle("on", on); b.textContent = on ? "★" : "☆";
+    });
+  }
+  function renderFavBar() {
+    const bar = $("favBar");
+    const items = (state.recents || []).filter(id => id !== "home" && TAB_NAMES[id]).slice(0, 4);
+    bar.classList.toggle("show", items.length > 0);
+    bar.innerHTML = items.length
+      ? `<span class="muted" style="font-weight:700">RECENT:</span>` + items.map(id => `<span class="pin-chip"><button onclick="window.__swTab('${id}')">↺ ${escapeHtml(TAB_NAMES[id])}</button></span>`).join("")
+      : "";
+  }
+  window.__swTab = switchTab;
+  document.querySelectorAll(".fav-star").forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.fav;
+      state.favs = state.favs.includes(id) ? state.favs.filter(x => x !== id) : [...state.favs, id];
+      save(); syncFavStars(); renderFavBar(); renderHome();
+    };
+  });
+
+  /* Flat-Rate Timer */
+  function fmtMs(ms) {
+    const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return [h, m, sec].map(v => String(v).padStart(2, "0")).join(":");
+  }
+  function getElapsedMs() {
+    const t = state.frTimer;
+    return (t.elapsedMs || 0) + (t.running && t.startedAt ? Math.max(0, Date.now() - t.startedAt) : 0);
+  }
+  function updateFrUi() {
+    const ms = getElapsedMs();
+    const book = state.frTimer.bookHrs || 0;
+    const hrs = ms / 3600000;
+    const eff = hrs > 0.0005 && book > 0 ? Math.round((book / hrs) * 100) : 0;
+    $("timerPill").textContent = `⏱ ${fmtMs(ms)} · ${eff}%`;
+    $("timerPill").classList.toggle("running", !!state.frTimer.running);
+    $("frEffText").textContent = `Eff: ${eff}%`;
+    $("frStartBtn").textContent = state.frTimer.running ? "⏸ Pause" : "▶ Start";
+    if ($("homeTimerVal")) $("homeTimerVal").textContent = fmtMs(ms);
+  }
+  $("frBookHrs").value = state.frTimer.bookHrs ?? 1.5;
+  setInterval(() => { if (state.frTimer.running) updateFrUi(); }, 1000);
+  $("timerPill").onclick = () => $("frStrip").classList.toggle("open");
+  $("frStartBtn").onclick = () => {
+    const t = state.frTimer;
+    if (t.running) { t.elapsedMs = getElapsedMs(); t.running = false; t.startedAt = null; }
+    else { t.running = true; t.startedAt = Date.now(); }
+    save(); updateFrUi();
+  };
+  $("frResetBtn").onclick = () => { $("frResetConfirm").style.display = "inline-flex"; };
+  $("frCancelResetBtn").onclick = () => { $("frResetConfirm").style.display = "none"; };
+  $("frConfirmResetBtn").onclick = () => {
+    state.frTimer = { running: false, startedAt: null, elapsedMs: 0, bookHrs: parseStrictNum($("frBookHrs").value).ok ? Number($("frBookHrs").value) : 1.5 };
+    $("frResetConfirm").style.display = "none";
+    save(); updateFrUi(); toast("Timer reset");
+  };
+  $("frBookHrs").oninput = () => {
+    const p = parseStrictNum($("frBookHrs").value);
+    state.frTimer.bookHrs = (p.ok && p.val >= 0) ? p.val : 0;
+    save(); updateFrUi();
+  };
+  $("frToRoBtn").onclick = () => addRo(`Flat-Rate Timer: ${$("timerPill").textContent}`);
+
+  /* Pinned Notes */
+  function renderPins() {
+    const pinList = $("pinList");
+    pinList.innerHTML = state.pins.map((p, i) => `<span class="pin-chip" data-pin-copy="${i}">${escapeHtml(p)} <button data-pin-del="${i}" title="Remove">×</button></span>`).join("");
+    pinList.querySelectorAll("[data-pin-copy]").forEach(el => {
+      el.onclick = () => window.copyText(state.pins[Number(el.dataset.pinCopy)] || "");
+    });
+    pinList.querySelectorAll("[data-pin-del]").forEach(btn => {
+      btn.onclick = e => { e.stopPropagation(); window.__unpin(Number(btn.dataset.pinDel)); };
+    });
+  }
+  window.__unpin = i => { state.pins.splice(i, 1); save(); renderPins(); renderHome(); };
+  function pinItem(t) { if (!state.pins.includes(t)) { state.pins.unshift(t); save(); renderPins(); renderHome(); toast("Pinned to top bar!"); } }
+  function openPinModal() { $("pinNoteInput").value = $("cmdInput").value.trim(); $("pinNoteModal").classList.add("open"); setTimeout(() => $("pinNoteInput").focus(), 30); }
+  function closePinModal() { $("pinNoteModal").classList.remove("open"); }
+  function savePinFromModal() {
+    const t = $("pinNoteInput").value.trim();
+    if (!t) { toast("Type a note first"); return; }
+    pinItem(t); closePinModal(); beep(660);
+  }
+  $("addPinBtn").onclick = openPinModal; $("closePinModalBtn").onclick = closePinModal;
+  $("cancelPinModalBtn").onclick = closePinModal; $("savePinModalBtn").onclick = savePinFromModal;
+  $("pinNoteInput").addEventListener("keydown", e => { if (e.key === "Enter") savePinFromModal(); else if (e.key === "Escape") closePinModal(); });
+
+  /* Helper: Append to active RO */
+  window.addRo = txt => {
+    const b = state.bays[state.bayIdx] || state.bays[0];
+    b.corr = (b.corr ? b.corr + "\n" : "") + txt;
+    save(); renderRo(); toast("Added to RO (" + (b.veh || "Bay") + ")");
+  };
+
+  /* TAB 1: Torque Grid & Crowfoot */
+  const TQ_TO_NM = { ftlb: 1.355818, nm: 1, inlb: 0.112985, kgm: 9.80665, kgcm: 0.0980665, inoz: 0.00706155 };
+  const TQ_LBL = { ftlb: "ft-lb", nm: "N·m", inlb: "in-lb", kgm: "kg-m", kgcm: "kg-cm", inoz: "in-oz" };
+  let lastTqValid = false, lastCfResult = null;
+  function updateTq() {
+    const p = parseStrictNum($("tqVal").value);
+    if (!p.ok) { lastTqValid = false; $("tqOutGrid").innerHTML = `<div class="warn-txt" style="grid-column:1/-1">Enter a valid numeric torque value.</div>`; return; }
+    lastTqValid = true;
+    const nm = p.val * TQ_TO_NM[$("tqUnit").value];
+    $("tqOutGrid").innerHTML = Object.keys(TQ_TO_NM).map(k => `<div class="mini-readout" onclick="window.copyText('${(nm/TQ_TO_NM[k]).toFixed(1)} ${TQ_LBL[k]}')" style="cursor:pointer"><div class="lbl">${TQ_LBL[k]}</div><div class="val">${(nm/TQ_TO_NM[k]).toFixed(1)}</div></div>`).join("");
+  }
+  window.setTq = (v, u) => { $("tqVal").value = v; $("tqUnit").value = u; updateTq(); };
+  $("tqVal").oninput = updateTq; $("tqUnit").onchange = updateTq;
+  $("tqPinBtn").onclick = () => { if (!lastTqValid) return toast("Enter a valid torque value first"); const p = parseStrictNum($("tqVal").value); pinItem(`${p.val} ${TQ_LBL[$("tqUnit").value]} = ${(p.val*TQ_TO_NM[$("tqUnit").value]).toFixed(1)} N·m`); };
+  $("tqCopyBtn").onclick = () => { if (!lastTqValid) return toast("Enter a valid torque value first"); copyText(`${$("tqVal").value.trim()} ${TQ_LBL[$("tqUnit").value]}`); };
+  $("tqToRoBtn").onclick = () => { if (!lastTqValid) return toast("Enter a valid torque value first"); addRo(`Torqued to ${$("tqVal").value.trim()} ${TQ_LBL[$("tqUnit").value]}`); };
+  $("tqToCfBtn").onclick = () => {
+    const p = parseStrictNum($("tqVal").value);
+    if (!p.ok || p.val <= 0) return toast("Enter a valid positive torque value first");
+    const unit = $("tqUnit").value; $("cfTarget").value = p.val; $("cfUnit").value = unit; window.updateCf();
+    const sec = $("cfSec"); if (sec) { sec.open = true; sec.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    toast(`Sent ${p.val} ${TQ_LBL[unit]} to Crowfoot Target`); beep(620);
+  };
+  $("tqToSeqBtn").onclick = () => {
+    if (!lastTqValid) return toast("Enter a valid torque value first");
+    const txt = `${$("tqVal").value.trim()} ${TQ_LBL[$("tqUnit").value]}`;
+    $("seqSpecNote").textContent = `Target Torque: ${txt}`;
+    $("seqSpecNote").style.display = "block";
+    switchTab("seq"); toast(`Torque spec sent to Sequencer: ${txt}`); beep(620);
+  };
+  window.updateCf = () => {
+    const Tp = parseStrictNum($("cfTarget").value), Lp = parseStrictNum($("cfL").value), Ep = parseStrictNum($("cfE").value), ap = parseStrictNum($("cfAng").value);
+    const unit = $("cfUnit").value, uLbl = TQ_LBL[unit] || "ft-lb", errEl = $("cfErr");
+    const showErr = msg => { lastCfResult = null; $("cfSetVal").textContent = "—"; $("cfActVal").textContent = "—"; errEl.textContent = msg; errEl.style.display = "block"; };
+    if (!Tp.ok || !Lp.ok || !Ep.ok || !ap.ok) return showErr("Enter valid numeric values for Target, L, E, and Angle.");
+    if (Lp.val <= 0) return showErr("Wrench length L must be greater than 0.");
+    const effL = Lp.val + Ep.val * Math.cos(ap.val * Math.PI / 180);
+    const set = safeDiv(Tp.val * Lp.val, effL), act = safeDiv(Tp.val * effL, Lp.val);
+    if (set === null || act === null) return showErr("Effective length cannot be 0.");
+    errEl.style.display = "none"; lastCfResult = { set, act, target: Tp.val, unit: uLbl };
+    $("cfSetVal").textContent = `${set.toFixed(1)} ${uLbl}`; $("cfActVal").textContent = `${act.toFixed(1)} ${uLbl}`;
+  };
+  ["cfTarget","cfUnit","cfL","cfE","cfAng"].forEach(id => { $(id).oninput = window.updateCf; $(id).onchange = window.updateCf; });
+  $("cfCopyBtn").onclick = () => { if (!lastCfResult) return toast("Fix Crowfoot inputs before copying"); copyText(`Set wrench to ${lastCfResult.set.toFixed(1)} ${lastCfResult.unit} (target ${lastCfResult.target} ${lastCfResult.unit})`); };
+  $("cfToRoBtn").onclick = () => { if (!lastCfResult) return toast("Fix Crowfoot inputs before adding to RO"); addRo(`Crowfoot set to ${lastCfResult.set.toFixed(1)} ${lastCfResult.unit} for target ${lastCfResult.target} ${lastCfResult.unit}`); };
+
+  /* TAB 2: Sequencer */
+  const PATS = {
+    "2": { order: [1,2], pts: [[80,60],[220,60]], shape: `<rect x="45" y="32" width="210" height="56" rx="28" fill="none" stroke="var(--border)" stroke-width="3"/>` },
+    "4": { order: [1,3,2,4], pts: [[150,24],[206,80],[150,136],[94,80]], shape: `<circle cx="150" cy="80" r="68" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 5"/>` },
+    "5": { order: [1,3,5,2,4], pts: [[150,20],[207,62],[185,129],[115,129],[93,62]], shape: `<circle cx="150" cy="80" r="66" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 5"/>` },
+    "6": { order: [1,4,2,5,3,6], pts: [[150,20],[202,50],[202,110],[150,140],[98,110],[98,50]], shape: `<circle cx="150" cy="80" r="66" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 5"/>` },
+    "6vc": { order: [1,2,3,4,5,6], pts: [[150,35],[150,105],[90,35],[210,105],[210,35],[90,105]], shape: `<rect x="55" y="18" width="190" height="104" rx="14" fill="none" stroke="var(--border)" stroke-width="3"/>` },
+    "8": { order: [1,5,3,7,2,6,4,8], pts: [[150,18],[194,36],[212,80],[194,124],[150,142],[106,124],[88,80],[106,36]], shape: `<circle cx="150" cy="80" r="68" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 5"/>` },
+    "10": { order: [1,2,3,4,5,6,7,8,9,10], pts: [[150,35],[150,105],[195,35],[105,105],[105,35],[195,105],[240,35],[60,105],[60,35],[240,105]], shape: `<rect x="30" y="18" width="240" height="104" rx="10" fill="none" stroke="var(--border)" stroke-width="3"/>` }
+  };
+  let activeSeqPat = $("seqPat").value;
+  let pendingSeqPat = null;
+  function getPatStages(patId) {
+    state.seqByPattern = state.seqByPattern || {};
+    if (!state.seqByPattern[patId]) {
+      state.seqByPattern[patId] = { s1: [], s2: [], s3: [] };
+    }
+    return state.seqByPattern[patId];
+  }
+  function patHasProgress(patId) {
+    const stg = state.seqByPattern && state.seqByPattern[patId];
+    if (!stg) return false;
+    return ["s1", "s2", "s3"].some(k => Array.isArray(stg[k]) && stg[k].length > 0);
+  }
+  function renderSeq() {
+    const patId = activeSeqPat;
+    $("seqPat").value = patId;
+    const p = PATS[patId] || PATS["5"], st = $("seqStage").value;
+    const stg = getPatStages(patId);
+    const done = stg[st] || [];
+    const seqOrder = [...p.order].sort((a, b) => a - b);
+    const doneInPat = seqOrder.filter(n => done.includes(n)).length;
+    const next = seqOrder.find(n => !done.includes(n));
+    $("seqCountBadge").textContent = `${doneInPat} / ${seqOrder.length} torqued`;
+    $("seqNextBadge").textContent = next ? `Next: #${next}` : "Done ✓";
+    $("seqNextBadge").classList.toggle("done", !next);
+    $("seqOrderText").textContent = "Sequence: " + seqOrder.join(" → ");
+    const degP = parseStrictNum($("seqDeg").value);
+    $("seqFlatsText").textContent = degP.ok ? `TTY ${degP.val}° = ${(degP.val/60).toFixed(2)} hex flats` : "—";
+    const circles = p.pts.map((pt, i) => {
+      const n = p.order[i], isDone = done.includes(n), isNext = n === next;
+      return `<g class="bolt-node" onclick="window.__togBolt(${n})"><circle cx="${pt[0]}" cy="${pt[1]}" r="16" fill="${isDone?"var(--ok)":isNext?"var(--cyan)":"var(--card)"}" stroke="${isNext?"#fff":"var(--border)"}" stroke-width="${isNext?2.5:2}"/><text x="${pt[0]}" y="${pt[1]+5}" text-anchor="middle" fill="${isDone||isNext?"#0b1120":"var(--text)"}" font-size="13" font-weight="800">${n}</text></g>`;
+    }).join("");
+    $("seqSvgBox").innerHTML = `<svg viewBox="0 0 300 160" width="320">${p.shape}${circles}</svg>`;
+    $("seqBtnGrid").innerHTML = seqOrder.map(n => `<button class="chip ${done.includes(n)?"active":""}" onclick="window.__togBolt(${n})">#${n}</button>`).join("");
+  }
+  window.__togBolt = n => {
+    const st = $("seqStage").value;
+    const stg = getPatStages(activeSeqPat);
+    const arr = stg[st] || [];
+    stg[st] = arr.includes(n) ? arr.filter(x => x !== n) : [...arr, n];
+    save(); renderSeq(); beep(660);
+  };
+  $("seqPat").onchange = () => {
+    const nextPat = $("seqPat").value;
+    if (nextPat === activeSeqPat) return;
+    if (patHasProgress(activeSeqPat)) {
+      pendingSeqPat = nextPat;
+      const curLbl = (PATS[activeSeqPat] && $("seqPat").querySelector(`option[value="${activeSeqPat}"]`)?.textContent) || activeSeqPat;
+      $("seqSwitchMsg").textContent = `${curLbl} has completed steps. Clear them and switch patterns?`;
+      $("seqSwitchConfirm").style.display = "flex";
+      return;
+    }
+    activeSeqPat = nextPat;
+    $("seqSwitchConfirm").style.display = "none";
+    renderSeq();
+  };
+  $("seqCancelSwitchBtn").onclick = () => {
+    pendingSeqPat = null;
+    $("seqPat").value = activeSeqPat;
+    $("seqSwitchConfirm").style.display = "none";
+  };
+  $("seqConfirmSwitchBtn").onclick = () => {
+    if (!pendingSeqPat) return;
+    const prevPat = activeSeqPat;
+    const prevSnap = JSON.parse(JSON.stringify(getPatStages(prevPat)));
+    state.seqByPattern[prevPat] = { s1: [], s2: [], s3: [] };
+    activeSeqPat = pendingSeqPat;
+    pendingSeqPat = null;
+    $("seqSwitchConfirm").style.display = "none";
+    save(); renderSeq();
+    toast("Pattern switched & progress cleared", () => {
+      state.seqByPattern[prevPat] = prevSnap;
+      activeSeqPat = prevPat;
+      save(); renderSeq();
+    });
+  };
+  $("seqStage").onchange = renderSeq; $("seqDeg").oninput = renderSeq;
+  $("seqResetBtn").onclick = () => { $("seqResetConfirm").style.display = "inline-flex"; };
+  $("seqCancelResetBtn").onclick = () => { $("seqResetConfirm").style.display = "none"; };
+  $("seqConfirmResetBtn").onclick = () => {
+    const st = $("seqStage").value, stg = getPatStages(activeSeqPat), prev = [...(stg[st] || [])];
+    stg[st] = [];
+    $("seqResetConfirm").style.display = "none";
+    save(); renderSeq();
+    toast("Stage reset", () => { stg[st] = prev; save(); renderSeq(); });
+  };
+  $("seqToRoBtn").onclick = () => {
+    const p = PATS[activeSeqPat] || PATS["5"], st = $("seqStage").value;
+    const done = getPatStages(activeSeqPat)[st] || [];
+    const doneInPat = p.order.filter(n => done.includes(n)).length;
+    const total = p.order.length;
+    const patLabel = $("seqPat").selectedOptions[0].text;
+    const stLabel = $("seqStage").selectedOptions[0].text;
+    const degTxt = st === "s3" ? `, ${$("seqDeg").value}°` : "";
+    if (doneInPat === total) {
+      addRo(`Torque sequence (${patLabel}, ${stLabel}${degTxt}): Completed (${doneInPat}/${total} bolts).`);
+    } else {
+      addRo(`Torque sequence (${patLabel}, ${stLabel}${degTxt}): Incomplete (${doneInPat}/${total} bolts torqued).`);
+    }
+  };
+
+  /* TAB 3: Wrench Swap */
+  const SAE_SIZES = [["1/4",0.25],["5/16",0.3125],["3/8",0.375],["7/16",0.4375],["1/2",0.5],["9/16",0.5625],["5/8",0.625],["11/16",0.6875],["3/4",0.75],["13/16",0.8125],["7/8",0.875],["15/16",0.9375],["1",1],["1-1/16",1.0625],["1-1/8",1.125],["1-1/4",1.25]];
+  function parseSae(s) {
+    s = String(s).trim(); if (!s) return NaN;
+    if (s.includes("-")) { const [w, f] = s.split("-"); return Number(w) + parseSae(f); }
+    if (s.includes("/")) { const [n, d] = s.split("/"); return Number(d) !== 0 ? Number(n) / Number(d) : NaN; }
+    return Number(s);
+  }
+  function updateWr() {
+    const sys = $("wrSys").value, raw = $("wrVal").value.trim();
+    const mm = sys === "mm" ? parseStrictNum(raw).val : parseSae(raw) * 25.4;
+    if (!Number.isFinite(mm) || mm <= 0) {
+      $("wrMatch").textContent = "—"; $("wrDelta").textContent = "—"; $("wrVerdict").textContent = "—";
+      $("wrSvgBox").innerHTML = `<div class="muted">Enter a valid Metric (mm) or SAE fraction size.</div>`;
+      return;
+    }
+    if (sys === "mm") {
+      let best = SAE_SIZES[0], bd = 999;
+      SAE_SIZES.forEach(s => { const d = Math.abs(s[1]*25.4 - mm); if (d < bd) { bd = d; best = s; } });
+      const diff = best[1]*25.4 - mm;
+      $("wrMatch").textContent = best[0] + '"';
+      $("wrDelta").textContent = (diff >= 0 ? "+" : "") + diff.toFixed(2) + " mm";
+      $("wrVerdict").textContent = Math.abs(diff) <= 0.15 ? "Exact / Good" : diff < 0 ? "Too Tight" : "Slightly Loose";
+      renderWrSvg(mm, `${mm} mm`, `${best[0]}"`, diff);
+    } else {
+      const nearest = Math.round(mm), diff = nearest - mm;
+      $("wrMatch").textContent = nearest + " mm";
+      $("wrDelta").textContent = (diff >= 0 ? "+" : "") + diff.toFixed(2) + " mm";
+      $("wrVerdict").textContent = Math.abs(diff) <= 0.15 ? "Exact / Good" : diff < 0 ? "Too Tight" : "Slightly Loose";
+      renderWrSvg(mm, raw + '"', `${nearest} mm`, diff);
+    }
+  }
+  function renderWrSvg(fastMm, fastLbl, toolLbl, diff) {
+    const cx = 150, cy = 72, scale = 5;
+    const hexPts = afMm => {
+      const r = Math.min(54, Math.max(18, (afMm / Math.sqrt(3)) * (scale / 2)));
+      return Array.from({ length: 6 }, (_, i) => {
+        const a = (Math.PI / 3) * i;
+        return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+      }).join(" ");
+    };
+    const col = Math.abs(diff) <= 0.15 ? "var(--ok)" : diff < 0 ? "var(--bad)" : "var(--warn)";
+    const gapR = Math.min(54, Math.max(18, (fastMm / Math.sqrt(3)) * (scale / 2)));
+    const toolR = Math.max(14, Math.min(62, gapR + diff * 6));
+    const toolPts = Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i;
+      return `${(cx + toolR * Math.cos(a)).toFixed(1)},${(cy + toolR * Math.sin(a)).toFixed(1)}`;
+    }).join(" ");
+    $("wrSvgBox").innerHTML = `<svg viewBox="0 0 300 156" width="320">
+      <polygon points="${toolPts}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="${diff < -0.05 ? "5 3" : "none"}"/>
+      <polygon points="${hexPts(fastMm)}" fill="var(--card2)" stroke="var(--cyan)" stroke-width="2"/>
+      <text x="${cx}" y="${cy+4}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="800">${escapeHtml(fastLbl)}</text>
+      <text x="${cx}" y="144" text-anchor="middle" fill="var(--muted)" font-size="11">Fastener: <tspan fill="var(--cyan)" font-weight="700">${escapeHtml(fastLbl)}</tspan> · Socket: <tspan fill="${col}" font-weight="700">${escapeHtml(toolLbl)}</tspan> (gap magnified)</text>
+    </svg>`;
+  }
+  $("wrFullTable").innerHTML = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,24,27,30,32].map(m => {
+    let best = SAE_SIZES[0], bd = 999;
+    SAE_SIZES.forEach(s => { const d = Math.abs(s[1]*25.4 - m); if (d < bd) { bd = d; best = s; } });
+    const diff = best[1]*25.4 - m;
+    return `<tr><td><b>${m} mm</b></td><td>${(m/25.4).toFixed(3)}"</td><td><b>${best[0]}"</b></td><td>${diff>=0?"+":""}${diff.toFixed(2)}</td></tr>`;
+  }).join("");
+  $("wrSys").onchange = updateWr; $("wrVal").oninput = updateWr;
+  $("wrFlipBtn").onclick = () => {
+    const match = $("wrMatch").textContent.trim();
+    if (!match || match === "—") return;
+    $("wrSys").value = $("wrSys").value === "mm" ? "sae" : "mm";
+    $("wrVal").value = match.replace(/["mm\s]/g, "");
+    updateWr(); beep(600);
+  };
+  $("wrPinBtn").onclick = () => { if ($("wrMatch").textContent === "—") return toast("Enter a valid size first"); pinItem(`${$("wrVal").value} ${$("wrSys").value} ≈ ${$("wrMatch").textContent}`); };
+  $("wrToRoBtn").onclick = () => { if ($("wrMatch").textContent === "—") return toast("Enter a valid size first"); addRo(`Socket swap: ${$("wrVal").value} ${$("wrSys").value} ≈ ${$("wrMatch").textContent}`); };
+
+  /* TAB 4: Tire & Gear */
+  let lastNewDia = null;
+  function parseTire(str) {
+    const m = String(str || "").trim().match(/^(\d{3})\/(\d{2})[rR]?(\d{2})$/);
+    if (!m) return null;
+    const w = Number(m[1]), ar = Number(m[2]), rim = Number(m[3]), sw = w * (ar / 100) / 25.4;
+    return { dia: rim + 2 * sw, rim };
+  }
+  function updateTire() {
+    const t1 = parseTire($("tStock").value), t2 = parseTire($("tNew").value);
+    const gearBtn = $("tToGearBtn"), pullBtn = $("gPullBtn");
+    if (!t1 || !t2) {
+      lastNewDia = null; $("tPct").textContent = "—"; $("tHeight").textContent = "—"; $("tSpd60").textContent = "—";
+      $("tSpdTable").innerHTML = ""; $("tSvgBox").innerHTML = `<div class="muted">Enter valid tire sizes (e.g. 265/70R17).</div>`;
+      gearBtn.disabled = true; pullBtn.disabled = true; return;
+    }
+    lastNewDia = t2.dia; gearBtn.disabled = false; pullBtn.disabled = false;
+    const pct = (t2.dia - t1.dia) / t1.dia * 100;
+    $("tPct").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+    $("tHeight").textContent = `${(t2.dia - t1.dia)/2 >= 0 ? "+" : ""}${((t2.dia - t1.dia)/2).toFixed(2)}"`;
+    $("tSpd60").textContent = `${(60 * t2.dia / t1.dia).toFixed(1)} mph`;
+    $("tSpdTable").innerHTML = [30,45,55,70,80].map(s => `<tr><td>${s} mph</td><td><b>${(s*t2.dia/t1.dia).toFixed(1)} mph</b></td></tr>`).join("");
+    const maxD = Math.max(t1.dia, t2.dia, 1), pxPerIn = 84 / maxD, gY = 108;
+    const drawTire = (cx, t, col, lbl) => {
+      const r = (t.dia * pxPerIn) / 2, rr = (t.rim * pxPerIn) / 2, cy = gY - r;
+      return `<circle cx="${cx}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="var(--card2)" stroke="${col}" stroke-width="5"/><circle cx="${cx}" cy="${cy.toFixed(1)}" r="${rr.toFixed(1)}" fill="var(--bg)" stroke="var(--border)" stroke-width="2"/><circle cx="${cx}" cy="${cy.toFixed(1)}" r="3" fill="${col}"/><text x="${cx}" y="${gY+15}" text-anchor="middle" fill="${col}" font-size="11" font-weight="800">${lbl}</text><text x="${cx}" y="${gY+28}" text-anchor="middle" fill="var(--muted)" font-size="10">${t.dia.toFixed(1)}" dia</text>`;
+    };
+    $("tSvgBox").innerHTML = `<svg viewBox="0 0 300 144" width="320"><line x1="20" y1="${gY}" x2="280" y2="${gY}" stroke="var(--border)" stroke-width="2" stroke-dasharray="4 3"/>${drawTire(90,t1,"var(--muted)","STOCK")}${drawTire(210,t2,"var(--cyan)","NEW")}</svg>`;
+  }
+  function updateGear() {
+    const dp = parseStrictNum($("gDia").value), gp = parseStrictNum($("gGear").value), fp = parseStrictNum($("gFd").value), mp = parseStrictNum($("gMph").value);
+    if (!dp.ok || !gp.ok || !fp.ok || !mp.ok || dp.val <= 0 || gp.val <= 0 || fp.val <= 0 || mp.val < 0) { $("gRpmOut").textContent = "—"; return; }
+    const rpm = safeDiv(mp.val * gp.val * fp.val * 336.135, dp.val);
+    $("gRpmOut").textContent = rpm !== null ? `${Math.round(rpm).toLocaleString()} RPM` : "—";
+  }
+  $("tStock").oninput = updateTire; $("tNew").oninput = updateTire;
+  ["gDia","gGear","gFd","gMph"].forEach(id => $(id).oninput = updateGear);
+  $("gPullBtn").onclick = () => { if (lastNewDia === null) return toast("Enter a valid new tire size first"); $("gDia").value = lastNewDia.toFixed(1); updateGear(); };
+  $("tToGearBtn").onclick = () => { if (lastNewDia === null) return toast("Enter a valid new tire size first"); $("gDia").value = lastNewDia.toFixed(1); updateGear(); $("gearSec").open = true; $("gearSec").scrollIntoView({ behavior: "smooth" }); toast(`Pulled ${lastNewDia.toFixed(1)}" into Gear Ratio`); };
+  $("tToRoBtn").onclick = () => { if (lastNewDia === null) return toast("Enter valid tire sizes first"); addRo(`Tire change ${$("tStock").value} → ${$("tNew").value} (${$("tPct").textContent})`); };
+
+  /* TAB 5: Diag & Ref */
+  document.querySelectorAll("[data-df]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-df]").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll(".diag-card").forEach(c => c.style.display = (b.dataset.df === "all" || c.dataset.dg === b.dataset.df) ? "block" : "none");
+  });
+
+  const OCV_TABLES = {
+    flooded: [[11.89,0],[12.00,15],[12.10,25],[12.20,40],[12.30,50],[12.40,65],[12.50,80],[12.60,95],[12.66,100]],
+    agm: [[11.90,0],[12.05,15],[12.20,30],[12.35,45],[12.50,60],[12.65,80],[12.80,100]],
+    efb: [[11.90,0],[12.05,20],[12.20,35],[12.35,50],[12.50,70],[12.65,90],[12.74,100]]
+  };
+  function interpOcv(type, v) {
+    const pts = OCV_TABLES[type] || OCV_TABLES.flooded;
+    if (v <= pts[0][0]) return 0;
+    if (v >= pts[pts.length - 1][0]) return 100;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [v0, s0] = pts[i], [v1, s1] = pts[i + 1];
+      if (v >= v0 && v <= v1) return Math.round(s0 + (v - v0) * (s1 - s0) / (v1 - v0));
+    }
+    return 0;
+  }
+  const FUSE_MOHM = { mini10: 7.8, mini15: 4.6, mini20: 3.1, mini30: 1.9, minilp20: 3.3, maxi30: 1.5 };
+  const AC_PT = {
+    "R-134a": [[-10,1.9],[0,6.5],[10,11.9],[20,18.4],[30,26.1],[35,30.4],[40,35.0],[50,45.4],[60,57.4],[70,71.1],[80,86.7],[90,104.3],[100,124.2],[120,171.2],[140,229.2]],
+    "R-1234yf": [[-10,3.1],[0,8.2],[10,14.1],[20,21.0],[30,29.1],[35,33.5],[40,38.3],[50,48.9],[60,61.0],[70,74.8],[80,90.4],[90,107.9],[100,127.5],[120,173.3],[140,229.0]]
+  };
+  function interpTemp(ref, psi) {
+    const pts = AC_PT[ref];
+    if (psi < pts[0][1] || psi > pts[pts.length - 1][1]) return null;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [t0, p0] = pts[i], [t1, p1] = pts[i + 1];
+      if (psi >= p0 && psi <= p1) return t0 + (psi - p0) * (t1 - t0) / (p1 - p0);
+    }
+    return null;
+  }
+  function updateDiag() {
+    const bv = parseStrictNum($("bVolt").value), br = parseStrictNum($("bRated").value), bm = parseStrictNum($("bMeas").value);
+    if (bv.ok && bv.val >= 9 && bv.val <= 15) {
+      $("bSoc").textContent = `~${interpOcv($("batType").value, bv.val)}%`;
+      $("bCcaAdj").textContent = (br.ok && bm.ok && br.val > 0 && bm.val >= 0) ? `${Math.round((bm.val / br.val) * 100)}% CCA` : "—";
+    } else { $("bSoc").textContent = "—"; $("bCcaAdj").textContent = "Enter 9–15 V"; }
+
+    const ampP = parseStrictNum($("wAmp").value), lenP = parseStrictNum($("wLen").value), rP2 = parseStrictNum($("wAwg").value), multP = parseStrictNum($("wMult").value);
+    if (ampP.ok && lenP.ok && rP2.ok && multP.ok && ampP.val >= 0 && lenP.val >= 0) {
+      const drop = ampP.val * lenP.val * multP.val * rP2.val;
+      $("wDrop").textContent = `${drop.toFixed(2)} V ${drop <= 0.5 ? "(PASS)" : "(HIGH)"}`;
+      const denom = ampP.val * lenP.val * multP.val, maxR = denom > 0 ? 0.5 / denom : 1;
+      const awgs = [[0.001,"10 AWG"],[0.00159,"12 AWG"],[0.00252,"14 AWG"],[0.00402,"16 AWG"],[0.00639,"18 AWG"]];
+      $("wMinAwg").textContent = ([...awgs].reverse().find(a => a[0] <= maxR) || ["","≤ 8 AWG"])[1];
+    } else { $("wDrop").textContent = "—"; $("wMinAwg").textContent = "—"; }
+
+    const acRef = $("acRef").value, acSide = $("acSide").value;
+    const psiP = parseStrictNum($("acPsi").value), lineP = parseStrictNum($("acLine").value);
+    const sat = psiP.ok ? interpTemp(acRef, psiP.val) : null;
+    const shLbl = $("acShScLbl"), shVal = $("acShSc");
+    shLbl.textContent = acSide === "low" ? "Superheat (Line − Sat)" : "Subcooling (Sat − Line)";
+    if (!psiP.ok) {
+      $("acSat").textContent = "—"; shVal.textContent = "Enter PSI"; shVal.style.color = "";
+      $("acNote").textContent = `Enter a valid gauge pressure for ${acRef}.`;
+    } else if (sat === null) {
+      $("acSat").textContent = "—"; shVal.textContent = "Out of range"; shVal.style.color = "var(--warn)";
+      $("acNote").textContent = `${acRef} gauge pressure out of table range. Verify reading and P/T chart.`;
+    } else if (!lineP.ok) {
+      $("acSat").textContent = `${Math.round(sat)}°F`; shVal.textContent = "Enter Line Temp"; shVal.style.color = "";
+      $("acNote").textContent = `General ${acRef} P/T reference (~1 atm sea level). Enter line temperature.`;
+    } else {
+      const diff = acSide === "low" ? (lineP.val - sat) : (sat - lineP.val);
+      $("acSat").textContent = `${Math.round(sat)}°F`;
+      if (diff < 0) {
+        shVal.textContent = `${diff.toFixed(1)}°F (Invalid / Check)`;
+        shVal.style.color = "var(--bad)";
+        $("acNote").textContent = `Negative ${acSide === "low" ? "superheat" : "subcooling"} is abnormal — verify gauge, thermometer, and side selected.`;
+      } else {
+        shVal.textContent = `${diff.toFixed(1)}°F`;
+        shVal.style.color = "";
+        $("acNote").textContent = `General ${acRef} ${acSide === "low" ? "low-side" : "high-side"} reference (~1 atm sea level). Verify OEM target specs.`;
+      }
+    }
+
+    const b1s = parseStrictNum($("ftB1S").value), b1l = parseStrictNum($("ftB1L").value), b2s = parseStrictNum($("ftB2S").value), b2l = parseStrictNum($("ftB2L").value);
+    if (b1s.ok && b1l.ok && b2s.ok && b2l.ok) {
+      const t1 = b1s.val + b1l.val, t2 = b2s.val + b2l.val, diff = Math.abs(t1 - t2);
+      $("ftB1").textContent = `${t1 >= 0 ? "+" : ""}${t1.toFixed(1)}%`;
+      $("ftB2").textContent = `${t2 >= 0 ? "+" : ""}${t2.toFixed(1)}%`;
+      let pat = "Near neutral (general ±10% guideline).";
+      if (t1 > 10 && t2 > 10) pat = "Both banks adding fuel (lean pattern — e.g. vacuum leak / low fuel pressure).";
+      else if (t1 < -10 && t2 < -10) pat = "Both banks pulling fuel (rich pattern — e.g. high pressure / leaky purge).";
+      else if (diff > 10) pat = "Bank-to-bank imbalance (>10% spread) — check bank-specific issue.";
+      $("ftPat").textContent = `Pattern: ${pat} Not a definitive diagnosis.`;
+    } else { $("ftB1").textContent = "—"; $("ftB2").textContent = "—"; $("ftPat").textContent = "Enter valid STFT/LTFT percentages."; }
+
+    updateCoolant();
+
+    const pdMv = parseStrictNum($("pdMv").value), pdFuse = $("pdFuse").value, pdMax = parseStrictNum($("pdMax").value);
+    if (pdFuse === "other") { $("pdMa").textContent = "Unsupported fuse"; $("pdNote").textContent = "Use a DMM in series (ammeter mode) for unsupported fuse types."; }
+    else if (pdMv.ok && pdMv.val >= 0) {
+      const ma = Math.round(pdMv.val / (FUSE_MOHM[pdFuse] / 1000));
+      $("pdMa").textContent = `~${ma} mA`;
+      let specTxt = "Approximate fuse resistance only; verify draw with ammeter for OEM spec.";
+      if (pdMax.ok && pdMax.val > 0) specTxt = ma <= pdMax.val ? `Below entered ${pdMax.val} mA guideline.` : `Above entered ${pdMax.val} mA guideline.`;
+      $("pdNote").textContent = specTxt;
+    } else { $("pdMa").textContent = "—"; $("pdNote").textContent = "Enter a valid non-negative mV drop."; }
+
+    const v0 = parseStrictNum($("snV0").value), v1 = parseStrictNum($("snV1").value), smax = parseStrictNum($("snMax").value), sv = parseStrictNum($("snV").value);
+    const snRes = (v0.ok && v1.ok && smax.ok && sv.ok) ? safeDiv((sv.val - v0.val) * smax.val, v1.val - v0.val) : null;
+    $("snOut").textContent = snRes !== null ? snRes.toFixed(1) : "—";
+
+    const dP = parseStrictNum($("veL").value), rP = parseStrictNum($("veRpm").value), mP = parseStrictNum($("veMaf").value), iP = parseStrictNum($("veIat").value), mpP = parseStrictNum($("veMap").value);
+    if (dP.ok && rP.ok && mP.ok && iP.ok && mpP.ok && dP.val > 0 && rP.val > 0 && mP.val >= 0 && mpP.val > 10) {
+      const tempK = (iP.val - 32) * 5 / 9 + 273.15;
+      const rho = (mpP.val * 1000) / (287.05 * tempK);
+      const theoGs = (dP.val * (rP.val / 120)) * rho;
+      const ve = safeDiv(mP.val * 100, theoGs);
+      $("veOut").textContent = (ve !== null && ve >= 0 && ve <= 250) ? `EST. VE: ${ve.toFixed(1)}%` : "Out of range";
+    } else $("veOut").textContent = "—";
+
+    const bn = parseStrictNum($("brNew").value), bc = parseStrictNum($("brCur").value), bmin = parseStrictNum($("brMin").value);
+    const brVal = (bn.ok && bc.ok && bmin.ok && bn.val > bmin.val) ? safeDiv(bc.val - bmin.val, bn.val - bmin.val) : null;
+    $("brPct").textContent = brVal !== null ? `${Math.max(0, Math.min(100, Math.round(brVal * 100)))}%` : "—";
+
+    const ov = parseStrictNum($("oV").value), oa = parseStrictNum($("oA").value);
+    const ohms = (ov.ok && oa.ok) ? safeDiv(ov.val, oa.val) : null;
+    $("oOut").textContent = ohms !== null ? `${ohms.toFixed(1)} Ω · ${(ov.val * oa.val).toFixed(0)} W` : "—";
+  }
+  ["batType","bVolt","bRated","bMeas","wAmp","wLen","wAwg","wMult","acRef","acSide","acPsi","acLine","ftB1S","ftB1L","ftB2S","ftB2L","pdMv","pdFuse","pdMax","snV0","snV1","snMax","snV","veL","veRpm","veMaf","veIat","veMap","brNew","brCur","brMin","oV","oA"].forEach(id => {
+    const el = $(id); if (el) { el.oninput = updateDiag; el.onchange = updateDiag; }
+  });
+
+  /* Coolant Mix Calculator */
+  let clMode = "A";
+  let lastClRo = "";
+  function fmtQt(n) { return `${n.toFixed(1)} qt`; }
+  function fmtPct(n) { return `${Number(n.toFixed(1))}%`; }
+  function setClErr(msg) {
+    const el = $("clErr");
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.style.display = "block"; }
+    else { el.textContent = ""; el.style.display = "none"; }
+  }
+  function updateCoolant() {
+    const capP = parseStrictNum($("clCap").value);
+    const existP = parseStrictNum($("clExist").value);
+    const targetP = parseStrictNum($("clTarget").value);
+    const drainP = parseStrictNum($("clDrain").value);
+    const repP = parseStrictNum($("clNewMix").value);
+
+    const clearFull = () => { $("clConc").textContent = "—"; $("clWater").textContent = "—"; };
+    const clearA = () => { $("clFinalOut").textContent = "—"; };
+    const clearB = () => {
+      $("clReqMixOut").textContent = "—";
+      $("clReqConcOut").textContent = "—";
+      $("clReqWaterOut").textContent = "—";
+    };
+
+    lastClRo = "";
+    setClErr("");
+
+    const capOk = capP.ok && capP.val > 0;
+    const targetOk = targetP.ok && targetP.val >= 0 && targetP.val <= 100;
+    if (capOk && targetOk) {
+      const tDec = targetP.val / 100;
+      $("clConc").textContent = fmtQt(capP.val * tDec);
+      $("clWater").textContent = fmtQt(capP.val * (1 - tDec));
+    } else {
+      clearFull();
+    }
+
+    if (!capP.ok || capP.val <= 0) {
+      clearA(); clearB();
+      return setClErr("System capacity must be a number greater than 0 qt.");
+    }
+    if (!existP.ok || existP.val < 0 || existP.val > 100) {
+      clearA(); clearB();
+      return setClErr("Existing concentration must be between 0% and 100%.");
+    }
+    if (!drainP.ok || drainP.val < 0 || drainP.val > capP.val) {
+      clearA(); clearB();
+      return setClErr("Drained amount must be between 0 qt and system capacity.");
+    }
+
+    const cap = capP.val, exist = existP.val / 100, drain = drainP.val;
+
+    if (clMode === "A") {
+      clearB();
+      if (!repP.ok || repP.val < 0 || repP.val > 100) {
+        clearA();
+        return setClErr("Replacement concentration must be between 0% and 100%.");
+      }
+      const rep = repP.val / 100;
+      const finalDec = ((cap - drain) * exist + drain * rep) / cap;
+      const finalPct = finalDec * 100;
+      $("clFinalOut").textContent = fmtPct(finalPct);
+      lastClRo = `Coolant (est. partial refill): ${cap} qt cap, ${existP.val}% existing, drained ${drain} qt, refilled ${repP.val}% -> ${fmtPct(finalPct)} final.`;
+    } else {
+      clearA();
+      if (!targetOk) {
+        clearB();
+        return setClErr("Target concentration must be between 0% and 100%.");
+      }
+      if (drain <= 0) {
+        clearB();
+        return setClErr("Drained amount must be greater than 0 qt for Required Replacement Mix.");
+      }
+      const target = targetP.val / 100;
+      const reqDec = ((cap * target) - ((cap - drain) * exist)) / drain;
+      const EPS = 1e-9;
+      if (reqDec < -EPS || reqDec > 1 + EPS) {
+        clearB();
+        return setClErr("Target cannot be achieved with this drain amount. More coolant must be removed before refilling.");
+      }
+      const safeReq = Math.max(0, Math.min(1, reqDec));
+      const reqConcQt = drain * safeReq;
+      const reqWaterQt = drain - reqConcQt;
+      $("clReqMixOut").textContent = fmtPct(safeReq * 100);
+      $("clReqConcOut").textContent = fmtQt(reqConcQt);
+      $("clReqWaterOut").textContent = fmtQt(reqWaterQt);
+      lastClRo = `Coolant mix target ${targetP.val}% (${cap} qt cap, ${existP.val}% existing, drained ${drain} qt): refill with ${fmtPct(safeReq * 100)} (${fmtQt(reqConcQt)} conc / ${fmtQt(reqWaterQt)} water).`;
+    }
+  }
+  document.querySelectorAll("[data-clmode]").forEach(b => b.onclick = () => {
+    clMode = b.dataset.clmode;
+    document.querySelectorAll("[data-clmode]").forEach(x => x.classList.toggle("active", x.dataset.clmode === clMode));
+    $("clModeAPanel").style.display = clMode === "A" ? "block" : "none";
+    $("clModeBPanel").style.display = clMode === "B" ? "block" : "none";
+    updateCoolant();
+  });
+  ["clCap","clExist","clTarget","clDrain","clNewMix"].forEach(id => {
+    const el = $(id); if (el) { el.oninput = updateCoolant; el.onchange = updateCoolant; }
+  });
+  $("clToRoBtn").onclick = () => {
+    if (lastClRo) addRo(lastClRo);
+    else toast("Enter valid coolant inputs first");
+  };
+
+  /* TAB 6: Converters + Drill & Tap Search (32 Entries) */
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function updateConv() {
+    const vp = parseStrictNum($("cVal").value), t = $("cType").value;
+    if (!vp.ok) $("cOut").textContent = "—";
+    else {
+      const v = vp.val;
+      const map = { qt_l:[v*0.946353,"L"], l_qt:[v/0.946353,"qt"], psi_bar:[v*0.0689476,"bar"], f_c:[(v-32)*5/9,"°C"], c_f:[v*9/5+32,"°F"], in_mm:[v*25.4,"mm"], mm_in:[v/25.4,"in"] };
+      const res = map[t] || [v, ""];
+      $("cOut").textContent = `${res[0].toFixed(3)} ${res[1]}`;
+    }
+    const mmP = parseStrictNum($("fMm").value);
+    if (!mmP.ok || mmP.val < 0) { $("fDec").textContent = "—"; $("fFrac").textContent = "—"; return; }
+    const dec = mmP.val / 25.4; $("fDec").textContent = `${dec.toFixed(3)}"`;
+    const whole = Math.floor(dec), rem = dec - whole; let num = Math.round(rem * 64), den = 64;
+    if (num === 64) $("fFrac").textContent = `${whole + 1}"`;
+    else if (num === 0) $("fFrac").textContent = `${whole}"`;
+    else { const g = gcd(num, den); $("fFrac").textContent = `${whole ? whole + "-" : ""}${num/g}/${den/g}"`; }
+  }
+  ["cVal","cType","fMm"].forEach(id => { $(id).oninput = updateConv; $(id).onchange = updateConv; });
+
+  const DT = [
+    ["M3×0.5","2.5 mm","0.098"],["M4×0.7","3.3 mm","0.130"],["M5×0.8","4.2 mm","0.165"],
+    ["M6×1.0","5.0 mm","0.197"],["M7×1.0","6.0 mm","0.236"],["M8×1.0","7.0 mm","0.276"],
+    ["M8×1.25","6.8 mm","0.268"],["M10×1.0","9.0 mm","0.354"],["M10×1.25","8.8 mm","0.346"],
+    ["M10×1.5","8.5 mm","0.335"],["M12×1.25","10.8 mm","0.425"],["M12×1.5","10.5 mm","0.413"],
+    ["M12×1.75","10.2 mm","0.402"],["M14×1.25","12.8 mm","0.504"],["M14×1.5","12.5 mm","0.492"],
+    ["M16×1.5","14.5 mm","0.571"],["M16×2.0","14.0 mm","0.551"],["M18×1.5","16.5 mm","0.650"],
+    ["#10-24 UNC","#25","0.150"],["#10-32 UNF","#21","0.159"],
+    ["1/4-20 UNC","#7","0.201"],["1/4-28 UNF","#3","0.213"],
+    ["5/16-18 UNC","F","0.257"],["5/16-24 UNF","I","0.272"],
+    ["3/8-16 UNC","5/16","0.313"],["3/8-24 UNF","Q","0.332"],
+    ["7/16-14 UNC","U","0.368"],["7/16-20 UNF","25/64","0.391"],
+    ["1/2-13 UNC","27/64","0.422"],["1/2-20 UNF","29/64","0.453"],
+    ["9/16-12 UNC","31/64","0.484"],["5/8-11 UNC","17/32","0.531"]
+  ];
+  function renderDt() {
+    const q = $("dtSearch").value.toLowerCase();
+    $("dtTable").innerHTML = DT.filter(r => r.join(" ").toLowerCase().includes(q)).map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  }
+  $("dtSearch").oninput = renderDt;
+
+  /* TAB 7: DTC Lookup (All 81 Offline Codes) */
+  const DTCS = [
+    ["P0010","Camshaft Position Actuator Circuit (B1)"],["P0011","Camshaft Timing Over-Advanced (B1)"],
+    ["P0012","Camshaft Timing Over-Retarded (B1)"],["P0013","Exhaust Cam Actuator Circuit (B1)"],
+    ["P0014","Exhaust Cam Timing Over-Advanced (B1)"],["P0016","Crank/Cam Position Correlation (B1 S-A)"],
+    ["P0017","Crank/Cam Position Correlation (B1 S-B)"],["P0020","Camshaft Position Actuator Circuit (B2)"],
+    ["P0021","Camshaft Timing Over-Advanced (B2)"],["P0022","Camshaft Timing Over-Retarded (B2)"],
+    ["P0030","HO2S Heater Control Circuit (B1S1)"],["P0036","HO2S Heater Control Circuit (B1S2)"],
+    ["P0087","Fuel Rail/System Pressure Too Low"],["P0088","Fuel Rail/System Pressure Too High"],
+    ["P0101","MAF Circuit Range/Performance"],["P0102","MAF Circuit Low Input"],["P0103","MAF Circuit High Input"],
+    ["P0106","MAP/Baro Pressure Range/Performance"],["P0113","Intake Air Temp Sensor 1 High"],
+    ["P0118","Engine Coolant Temp Circuit High"],["P0121","TPS/APP Sensor A Range/Performance"],
+    ["P0128","Coolant Thermostat Below Regulating Temp"],["P0131","O2 Sensor Circuit Low Voltage (B1S1)"],
+    ["P0135","O2 Sensor Heater Circuit (B1S1)"],["P0141","O2 Sensor Heater Circuit (B1S2)"],
+    ["P0171","System Too Lean (Bank 1)"],["P0172","System Too Rich (Bank 1)"],
+    ["P0174","System Too Lean (Bank 2)"],["P0175","System Too Rich (Bank 2)"],
+    ["P0201","Injector Circuit Open - Cyl 1"],["P0202","Injector Circuit Open - Cyl 2"],
+    ["P0203","Injector Circuit Open - Cyl 3"],["P0204","Injector Circuit Open - Cyl 4"],
+    ["P0217","Engine Overtemperature Condition"],["P0234","Turbocharger Overboost Condition"],
+    ["P0299","Turbocharger Underboost Condition"],["P0300","Random/Multiple Cylinder Misfire"],
+    ["P0301","Cylinder 1 Misfire"],["P0302","Cylinder 2 Misfire"],["P0303","Cylinder 3 Misfire"],
+    ["P0304","Cylinder 4 Misfire"],["P0305","Cylinder 5 Misfire"],["P0306","Cylinder 6 Misfire"],
+    ["P0307","Cylinder 7 Misfire"],["P0308","Cylinder 8 Misfire"],
+    ["P0325","Knock Sensor 1 Circuit (B1)"],["P0335","Crankshaft Position Sensor A Circuit"],
+    ["P0340","Camshaft Position Sensor A Circuit (B1)"],["P0351","Ignition Coil A Primary/Secondary"],
+    ["P0401","EGR Flow Insufficient"],["P0420","Catalyst Efficiency Below Threshold (B1)"],
+    ["P0430","Catalyst Efficiency Below Threshold (B2)"],["P0440","EVAP System Malfunction"],
+    ["P0442","EVAP Small Leak Detected"],["P0446","EVAP Vent Control Circuit"],
+    ["P0451","EVAP Pressure Sensor Range/Performance"],["P0455","EVAP Large Leak Detected"],
+    ["P0456","EVAP Very Small Leak Detected"],["P0496","EVAP Flow During Non-Purge"],
+    ["P0505","Idle Air Control System"],["P0506","Idle Control System RPM Lower Than Expected"],
+    ["P0507","Idle Control System RPM Higher Than Expected"],["P0562","System Voltage Low"],
+    ["P0563","System Voltage High"],["P0601","Internal Control Module Memory Check Sum"],
+    ["P0606","ECM/PCM Processor Fault"],["P0700","Transmission Control System (MIL Request)"],
+    ["P0715","Input/Turbine Speed Sensor A Circuit"],["P0730","Incorrect Gear Ratio"],
+    ["P0741","Torque Converter Clutch Stuck Off"],["P0A80","Replace Hybrid Battery Pack"],
+    ["P0AA6","Hybrid Battery Voltage System Isolation"],["P1131","Lack of HO2S11 Switches - Lean"],
+    ["C0035","Left Front Wheel Speed Sensor Circuit"],["C0040","Right Front Wheel Speed Sensor Circuit"],
+    ["C0750","TPMS Sensor Low/Fault - LF"],["C0755","TPMS Sensor Low/Fault - RF"],
+    ["C0760","TPMS Sensor Low/Fault - LR"],["C0765","TPMS Sensor Low/Fault - RR"],
+    ["B0001","Driver Frontal Stage 1 Deployment Control"],["U0100","Lost Comm With ECM/PCM A"],
+    ["U0101","Lost Comm With TCM"],["U0121","Lost Comm With ABS Control Module"]
+  ];
+  let dtcRenderedList = [];
+  function renderDtc() {
+    const q = $("dtcSearch").value.toLowerCase();
+    dtcRenderedList = DTCS.filter(d => (d[0]+" "+d[1]).toLowerCase().includes(q));
+    $("dtcCount").textContent = `${DTCS.length} offline codes`;
+    $("dtcTable").innerHTML = dtcRenderedList.map((d, idx) => `<tr><td><b>${escapeHtml(d[0])}</b></td><td>${escapeHtml(d[1])}</td><td><button class="btn btn-sm dtc-ro-btn" data-dtc-idx="${idx}">→ RO</button></td></tr>`).join("");
+  }
+  $("dtcTable").addEventListener("click", e => {
+    const btn = e.target.closest(".dtc-ro-btn");
+    if (!btn) return;
+    const item = dtcRenderedList[Number(btn.dataset.dtcIdx)];
+    if (item) window.addRo(`${item[0]}: ${item[1]}`);
+  });
+  $("dtcSearch").oninput = renderDtc;
+
+  /* TAB 8: Multi-Bay 3C RO */
+  function renderRo() {
+    $("roBayTabs").innerHTML = state.bays.map((b, i) => `<button class="chip ${i===state.bayIdx?"active":""}" onclick="window.__selBay(${i})">${escapeHtml(b.veh || "Bay "+(i+1))}</button>`).join("");
+    const b = state.bays[state.bayIdx] || state.bays[0];
+    $("roVeh").value = b.veh || ""; $("roMeta").value = b.meta || "";
+    $("roConcern").value = b.concern || ""; $("roCause").value = b.cause || ""; $("roCorr").value = b.corr || "";
+    syncRoPrint();
+  }
+  function syncRoPrint() {
+    const b = state.bays[state.bayIdx] || state.bays[0] || {};
+    $("roVehPrint").textContent = b.veh || "—";
+    $("roMetaPrint").textContent = b.meta || "—";
+    $("roConcernPrint").textContent = b.concern || "—";
+    $("roCausePrint").textContent = b.cause || "—";
+    $("roCorrPrint").textContent = b.corr || "—";
+  }
+  window.__selBay = i => { state.bayIdx = i; save(); renderRo(); renderHome(); };
+  ["roVeh","roMeta","roConcern","roCause","roCorr"].forEach(id => $(id).oninput = () => {
+    const b = state.bays[state.bayIdx];
+    b.veh = $("roVeh").value; b.meta = $("roMeta").value; b.concern = $("roConcern").value; b.cause = $("roCause").value; b.corr = $("roCorr").value;
+    const chip = $("roBayTabs").children[state.bayIdx];
+    if (chip) chip.textContent = b.veh || `Bay ${state.bayIdx + 1}`;
+    syncRoPrint();
+    save(); renderHome();
+  });
+  $("roAddBayBtn").onclick = () => { if (state.bays.length < 12) { state.bays.push({ veh: `Bay ${state.bays.length+1}`, meta:"", concern:"", cause:"", corr:"" }); state.bayIdx = state.bays.length-1; save(); renderRo(); } };
+  $("roDelBayBtn").onclick = () => { if (state.bays.length > 1) { state.bays.splice(state.bayIdx, 1); state.bayIdx = Math.max(0, state.bayIdx-1); save(); renderRo(); } };
+  function bindRoActs() {
+    $("roCopyBtn").onclick = () => { const b = state.bays[state.bayIdx]; copyText(`RO: ${b.veh} (${b.meta})
+CONCERN: ${b.concern}
+CAUSE: ${b.cause}
+CORRECTION:
+${b.corr}`); };
+    $("roPrintBtn").onclick = () => window.print();
+    const restoreRoActs = () => {
+      $("roActs").innerHTML = `<button class="btn btn-sm btn-primary" id="roCopyBtn">Copy 3C</button><button class="btn btn-sm" id="roPrintBtn">Print / PDF</button><button class="btn btn-sm btn-bad" id="roClearBtn">Clear Bay</button>`;
+      bindRoActs();
+    };
+    $("roClearBtn").onclick = () => {
+      const bayIndex = state.bayIdx;
+      const bayLabel = (state.bays[bayIndex] && state.bays[bayIndex].veh) || `Bay ${bayIndex + 1}`;
+      $("roActs").innerHTML = `<span class="muted">Clear ${escapeHtml(bayLabel)}?</span> <button class="btn btn-bad btn-sm" id="roConfirmClear">Yes, Clear</button> <button class="btn btn-sm" id="roCancelClear">Cancel</button>`;
+      $("roConfirmClear").onclick = () => {
+        const prevBay = JSON.parse(JSON.stringify(state.bays[bayIndex]));
+        state.bays[bayIndex] = { veh: `Bay ${bayIndex + 1}`, meta:"", concern:"", cause:"", corr:"" };
+        save(); renderRo(); renderHome(); restoreRoActs();
+        toast(`${bayLabel} cleared`, () => {
+          state.bays[bayIndex] = prevBay;
+          save(); renderRo(); renderHome();
+        });
+      };
+      $("roCancelClear").onclick = restoreRoActs;
+    };
+  }
+  bindRoActs();
+
+  /* TAB 9: Flat-Rate Job Log */
+  let frFilter = "all";
+  let frDelConfirmIdx = -1;
+  $("frjDate").value = new Date().toISOString().slice(0, 10);
+  function renderFrJobs() {
+    const jobs = state.frJobs || [];
+    let tot = 0, flag = 0, unflag = 0;
+    jobs.forEach(j => { const h = parseFloat(j.hrs) || 0; tot += h; if (j.flagged) flag += h; else unflag += h; });
+    $("frTotHrs").textContent = tot.toFixed(1) + " hrs";
+    $("frFlagHrs").textContent = flag.toFixed(1) + " hrs";
+    $("frUnflagHrs").textContent = unflag.toFixed(1) + " hrs";
+    const filtered = jobs.map((j, i) => ({ j, i })).filter(({ j }) => frFilter === "all" ? true : frFilter === "flagged" ? j.flagged : !j.flagged);
+    $("frjTable").innerHTML = filtered.length ? filtered.map(({ j, i }) => `
+      <tr>
+        <td>${escapeHtml(j.date || "")}</td><td><b>${escapeHtml(j.ro || "—")}</b></td><td>${escapeHtml(j.desc || "")}</td><td><b>${(parseFloat(j.hrs)||0).toFixed(1)}</b></td>
+        <td><button class="btn btn-sm ${j.flagged ? "btn-primary" : ""}" onclick="window.__toggleFr(${i})">${j.flagged ? "✓ Flagged" : "Pending"}</button></td>
+        <td style="white-space:nowrap">${frDelConfirmIdx === i ? `<span class="muted" style="font-size:11px;margin-right:4px">Delete?</span><button class="btn btn-sm btn-bad" onclick="window.__confirmDelFr(${i})">Yes</button> <button class="btn btn-sm" onclick="window.__cancelDelFr()">No</button>` : `<button class="btn btn-sm btn-bad" onclick="window.__delFr(${i})" title="Delete job">×</button>`}</td>
+      </tr>`).join("") : `<tr><td colspan="6" class="muted">No jobs logged yet.</td></tr>`;
+  }
+  window.__toggleFr = i => { state.frJobs[i].flagged = !state.frJobs[i].flagged; save(); renderFrJobs(); beep(680); };
+  window.__delFr = i => { frDelConfirmIdx = i; renderFrJobs(); };
+  window.__cancelDelFr = () => { frDelConfirmIdx = -1; renderFrJobs(); };
+  window.__confirmDelFr = i => {
+    frDelConfirmIdx = -1;
+    const old = state.frJobs.splice(i, 1)[0];
+    save(); renderFrJobs(); renderHome();
+    toast(`Deleted RO #${old.ro || "—"}`, () => { state.frJobs.splice(i, 0, old); save(); renderFrJobs(); renderHome(); });
+  };
+  $("frjAddBtn").onclick = () => {
+    const ro = $("frjRo").value.trim(), hrsP = parseStrictNum($("frjHrs").value), desc = $("frjDesc").value.trim();
+    if (!ro || !hrsP.ok || hrsP.val <= 0) { toast("Enter RO # and valid positive Labor Hrs"); return; }
+    state.frJobs = state.frJobs || [];
+    state.frJobs.unshift({ ro, date: $("frjDate").value || new Date().toISOString().slice(0,10), desc, hrs: hrsP.val, flagged: $("frjFlag").value === "1" });
+    $("frjRo").value = ""; $("frjHrs").value = ""; $("frjDesc").value = "";
+    save(); renderFrJobs(); beep(760); toast("Job logged!");
+  };
+  document.querySelectorAll("[data-frfilter]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-frfilter]").forEach(x => x.classList.remove("active"));
+    b.classList.add("active"); frFilter = b.dataset.frfilter; renderFrJobs();
+  });
+  $("frCsvBtn").onclick = () => {
+    const esc = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r\n]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+    const rows = [["Date","RO #","Job Description","Labor Hours","Flagged"], ...(state.frJobs||[]).map(j => [j.date, j.ro, j.desc, j.hrs, j.flagged?"Yes":"No"].map(esc))];
+    const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = `flat_rate_log_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("CSV exported — ready for Google Sheets!");
+  };
+  $("frGoogleBtn").onclick = () => toast("Host on GitHub Pages/Netlify + add a Google Cloud Client ID for live Google Sheets & Drive sync.");
+
+  /* TAB 10: Cylinder Location & Firing Order */
+  const DEFAULT_ENGINES = [
+    { id: "i3", name: "Inline 3 (1-2-3)", order: "1-2-3", layout: "i3", note: "Common I3 layout (verify app)", builtin: true },
+    { id: "i4", name: "Inline 4 (1-3-4-2)", order: "1-3-4-2", layout: "i4", note: "Common I4 layout (verify cyl #1 end)", builtin: true },
+    { id: "i5", name: "Inline 5 (1-2-4-5-3)", order: "1-2-4-5-3", layout: "i5", note: "Common I5 layout (verify app)", builtin: true },
+    { id: "i6", name: "Inline 6 (1-5-3-6-2-4)", order: "1-5-3-6-2-4", layout: "i6", note: "Common I6 layout (front-to-back 1-6)", builtin: true },
+    { id: "toyota_2gr", name: "Toyota 3.5L 2GR V6", order: "1-2-3-4-5-6", layout: "v6_odd", note: "Odd/even banks (verify transverse firewall bank)", builtin: true },
+    { id: "gm_3800", name: "GM 3800 3.8L V6", order: "1-6-5-4-3-2", layout: "v6_odd", note: "Bank 1: 1-3-5 | Bank 2: 2-4-6 (verify app)", builtin: true },
+    { id: "honda_j35", name: "Honda 3.5L J35 V6", order: "1-4-2-5-3-6", layout: "v6_seq", note: "Rear (B1): 1-2-3 | Front (B2): 4-5-6 (verify app)", builtin: true },
+    { id: "gm_ls", name: "Chevy / GM LS V8", order: "1-8-7-2-6-5-4-3", layout: "v8_gm", note: "Driver (L): 1-3-5-7 | Pass (R): 2-4-6-8", builtin: true },
+    { id: "ford_f150", name: "Ford 5.0L Coyote (F-150 / Early)", order: "1-5-4-8-6-3-7-2", layout: "v8_ford", note: "Pass (R): 1-2-3-4 | Driver (L): 5-6-7-8 (verify year)", builtin: true },
+    { id: "ford_must", name: "Ford 5.0L Coyote (Gen 3+ Mustang)", order: "1-5-4-8-3-7-2-6", layout: "v8_ford", note: "Pass (R): 1-2-3-4 | Driver (L): 5-6-7-8 (verify year)", builtin: true },
+    { id: "subaru_h4", name: "Subaru Boxer H4", order: "1-3-2-4", layout: "h4", note: "Pass: 1-3 | Driver: 2-4 (verify app)", builtin: true }
+  ];
+  let cylCreatingNew = false;
+  let cylWarnAckKey = "";
+  let cgSelectedIdx = -1;
+  let cgState = { shape: "vblock", count: 6, orient: "front", b1Label: "Bank 1", b2Label: "Bank 2", nums: [1, 3, 5, 2, 4, 6] };
+
+  function makeDefaultCustomGrid(shape = "vblock", count = 6) {
+    const safeShape = shape === "inline" ? "inline" : "vblock";
+    let safeCount = Math.max(2, Math.min(12, Math.round(Number(count) || 6)));
+    if (safeShape === "vblock" && safeCount % 2 !== 0) safeCount = Math.min(12, safeCount + 1);
+    const nums = Array.from({ length: safeCount }, (_, i) => i + 1);
+    return { shape: safeShape, count: safeCount, orient: "front", b1Label: "Bank 1", b2Label: "Bank 2", nums };
+  }
+  function normalizeCustomGrid(raw) {
+    if (!isPlainObj(raw)) return makeDefaultCustomGrid("vblock", 6);
+    const shape = raw.shape === "inline" ? "inline" : "vblock";
+    let count = Math.max(2, Math.min(12, Math.round(Number(raw.count) || 6)));
+    if (shape === "vblock" && count % 2 !== 0) count = Math.min(12, count + 1);
+    const orient = raw.orient === "firewall" ? "firewall" : "front";
+    const b1Label = typeof raw.b1Label === "string" ? raw.b1Label : "Bank 1";
+    const b2Label = typeof raw.b2Label === "string" ? raw.b2Label : "Bank 2";
+    const srcNums = Array.isArray(raw.nums) ? raw.nums.map(n => Number(n)) : [];
+    const nums = Array.from({ length: count }, (_, i) => (Number.isInteger(srcNums[i]) && srcNums[i] > 0) ? srcNums[i] : (i + 1));
+    return { shape, count, orient, b1Label, b2Label, nums };
+  }
+  function populateCgCountOptions() {
+    const sel = $("cgCount"); if (!sel) return;
+    const isV = cgState.shape === "vblock";
+    const vals = isV ? [2, 4, 6, 8, 10, 12] : [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    if (!vals.includes(cgState.count)) cgState.count = isV ? (cgState.count % 2 === 0 ? cgState.count : Math.min(12, cgState.count + 1)) : 6;
+    sel.innerHTML = vals.map(n => `<option value="${n}">${n}</option>`).join("");
+    sel.value = String(cgState.count);
+  }
+  function inspectCustomGridDuplicates() {
+    const counts = {};
+    const nums = cgState.nums.slice(0, cgState.count);
+    nums.forEach(n => { counts[n] = (counts[n] || 0) + 1; });
+    const dups = Object.keys(counts).map(Number).filter(n => counts[n] > 1).sort((a, b) => a - b);
+    const missing = [];
+    for (let i = 1; i <= cgState.count; i++) {
+      if (!counts[i]) missing.push(i);
+    }
+    return { dups, dupSet: new Set(dups), missing };
+  }
+  function syncCgEditorUi() {
+    const isCustom = $("cylLayout").value === "custom";
+    $("cylCustomEditor").style.display = isCustom ? "block" : "none";
+    if (!isCustom) return;
+    $("cgShape").value = cgState.shape;
+    populateCgCountOptions();
+    $("cgOrient").value = cgState.orient;
+    $("cgB1Label").value = cgState.b1Label;
+    $("cgB2Label").value = cgState.b2Label;
+    $("cgBankLabelRow").style.display = cgState.shape === "vblock" ? "grid" : "none";
+
+    const dupInfo = inspectCustomGridDuplicates();
+    const container = $("cgGridBanks");
+    const slotBtn = i => {
+      const val = cgState.nums[i];
+      const cls = `cyl-slot-btn${cgSelectedIdx === i ? " selected" : ""}${dupInfo.dupSet.has(val) ? " dup" : ""}`;
+      return `<button type="button" class="${cls}" data-cg-idx="${i}">${val}</button>`;
+    };
+    if (cgState.shape === "inline") {
+      const idxs = Array.from({ length: cgState.count }, (_, i) => i);
+      container.innerHTML = `<div class="cyl-bank-row"><div class="cyl-bank-title">Inline Bank (${cgState.orient === "front" ? "Front → Firewall" : "Firewall → Front"})</div><div class="cyl-slot-strip">${idxs.map(slotBtn).join("")}</div></div>`;
+    } else {
+      const half = cgState.count / 2;
+      const b1 = Array.from({ length: half }, (_, i) => i);
+      const b2 = Array.from({ length: half }, (_, i) => i + half);
+      container.innerHTML = `
+        <div class="cyl-bank-row"><div class="cyl-bank-title">${escapeHtml(cgState.b1Label || "Bank 1")}</div><div class="cyl-slot-strip">${b1.map(slotBtn).join("")}</div></div>
+        <div class="cyl-bank-row"><div class="cyl-bank-title">${escapeHtml(cgState.b2Label || "Bank 2")}</div><div class="cyl-slot-strip">${b2.map(slotBtn).join("")}</div></div>`;
+    }
+    const dupWarnEl = $("cgDupWarn");
+    if (dupWarnEl) {
+      if (dupInfo.dups.length) {
+        const missTxt = dupInfo.missing.length ? ` (missing: ${dupInfo.missing.join(", ")})` : "";
+        dupWarnEl.textContent = `⚠ Duplicate cylinder number(s): ${dupInfo.dups.join(", ")}${missTxt}`;
+        dupWarnEl.style.display = "block";
+      } else {
+        dupWarnEl.textContent = "";
+        dupWarnEl.style.display = "none";
+      }
+    }
+    container.querySelectorAll("[data-cg-idx]").forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.cgIdx);
+        if (cgSelectedIdx === -1) {
+          cgSelectedIdx = idx;
+        } else if (cgSelectedIdx === idx) {
+          cgSelectedIdx = -1;
+        } else {
+          const tmp = cgState.nums[cgSelectedIdx];
+          cgState.nums[cgSelectedIdx] = cgState.nums[idx];
+          cgState.nums[idx] = tmp;
+          cgSelectedIdx = -1;
+          beep(680);
+        }
+        syncCgEditorUi();
+        renderCyl(false);
+      };
+    });
+    const inlineEdit = $("cgInlineEdit");
+    if (cgSelectedIdx >= 0 && cgSelectedIdx < cgState.count) {
+      inlineEdit.style.display = "flex";
+      $("cgSlotHint").textContent = `Slot ${cgSelectedIdx + 1}:`;
+      $("cgNumInput").value = cgState.nums[cgSelectedIdx];
+    } else {
+      inlineEdit.style.display = "none";
+    }
+  }
+  function inspectFiringOrder(orderStr) {
+    const raw = String(orderStr || "").trim();
+    if (!raw) return { malformed: true, duplicates: [], warnings: ["Firing order is required."] };
+    const tokens = raw.split(/[\s,\-/]+/).filter(Boolean);
+    const warnings = [];
+    let malformed = tokens.length < 2;
+    const seen = new Set();
+    const duplicates = [];
+    tokens.forEach(tok => {
+      if (!/^[1-9]\d*$/.test(tok)) {
+        malformed = true;
+      } else {
+        const n = Number(tok);
+        if (seen.has(n) && !duplicates.includes(n)) duplicates.push(n);
+        seen.add(n);
+      }
+    });
+    if (malformed) warnings.push("Malformed firing order (use positive cylinder numbers like 1-3-4-2).");
+    if (duplicates.length) warnings.push(`Duplicate cylinder number(s): ${duplicates.join(", ")}.`);
+    return { malformed, duplicates, warnings };
+  }
+  function syncCylWarning() {
+    const info = inspectFiringOrder($("cylOrder").value);
+    const el = $("cylWarn");
+    if (!el) return info;
+    if (info.warnings.length && $("cylOrder").value.trim()) {
+      el.textContent = "Warning: " + info.warnings.join(" ") + " Click Save Engine again to override.";
+      el.style.display = "block";
+    } else {
+      el.textContent = "";
+      el.style.display = "none";
+    }
+    return info;
+  }
+  function getEngines() { return [...DEFAULT_ENGINES, ...state.customEngines]; }
+  function populateCylPresets(selectId) {
+    const list = getEngines(), cur = selectId || $("cylPreset").value || list[0].id;
+    $("cylPreset").innerHTML = list.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}${e.builtin ? "" : " ★"}</option>`).join("");
+    $("cylPreset").value = list.some(e => e.id === cur) ? cur : list[0].id;
+  }
+  function renderCyl(syncFields = true) {
+    const list = getEngines(), e = list.find(x => x.id === $("cylPreset").value) || list[0];
+    if (syncFields) {
+      $("cylName").value = e.name;
+      $("cylOrder").value = e.order;
+      $("cylLayout").value = e.layout;
+      cylCreatingNew = false;
+      cgSelectedIdx = -1;
+      if (e.layout === "custom" && e.customGrid) {
+        cgState = normalizeCustomGrid(e.customGrid);
+      }
+    }
+    syncCgEditorUi();
+    $("cylNote").textContent = e.note || "Generic layout — verify OEM application.";
+    const layout = $("cylLayout").value;
+    const dupSet = layout === "custom" ? inspectCustomGridDuplicates().dupSet : new Set();
+    const cyl = (x, y, n) => {
+      const isDup = dupSet.has(n);
+      return `<circle cx="${x}" cy="${y}" r="16" fill="var(--card2)" stroke="${isDup ? "var(--bad)" : "var(--cyan)"}" stroke-width="${isDup ? "3" : "2"}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="${isDup ? "var(--bad)" : "var(--text)"}" font-size="13" font-weight="800">${n}</text>`;
+    };
+    let body = "";
+    let h = 185, fy = 176;
+    let topLbl = "FRONT ↑", botLbl = "FIREWALL / TRANS";
+    if (layout === "custom") {
+      topLbl = cgState.orient === "front" ? "FRONT ↑" : "FIREWALL / TRANS ↑";
+      botLbl = cgState.orient === "front" ? "FIREWALL / TRANS" : "FRONT";
+      if (cgState.shape === "inline") {
+        const step = 40;
+        const n = cgState.count;
+        body = Array.from({ length: n }, (_, i) => {
+          const val = cgState.orient === "front" ? cgState.nums[i] : cgState.nums[n - 1 - i];
+          return cyl(150, 44 + i * step, val);
+        }).join("");
+        h = Math.max(185, 76 + n * step);
+        fy = h - 12;
+      } else {
+        const half = cgState.count / 2;
+        const step = half > 4 ? 40 : 44;
+        const startX = Math.round(150 - ((half - 1) * step) / 2);
+        const b1Lbl = escapeHtml((cgState.b1Label || "Bank 1").slice(0, 18));
+        const b2Lbl = escapeHtml((cgState.b2Label || "Bank 2").slice(0, 18));
+        body = `<text x="150" y="34" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-weight="700">${b1Lbl}</text>` +
+          Array.from({ length: half }, (_, i) => {
+            const val = cgState.orient === "front" ? cgState.nums[i] : cgState.nums[half - 1 - i];
+            return cyl(startX + i * step, 58, val);
+          }).join("") +
+          `<text x="150" y="96" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-weight="700">${b2Lbl}</text>` +
+          Array.from({ length: half }, (_, i) => {
+            const val = cgState.orient === "front" ? cgState.nums[half + i] : cgState.nums[cgState.count - 1 - i];
+            return cyl(startX + i * step, 120, val);
+          }).join("");
+        h = 172; fy = 162;
+      }
+    } else if (layout === "i3") body = [1,2,3].map((n,i)=>cyl(150, 44+i*44, n)).join("");
+    else if (layout === "i4") { body = [1,2,3,4].map((n,i)=>cyl(150, 42+i*42, n)).join(""); h = 215; fy = 204; }
+    else if (layout === "i5") { body = [1,2,3,4,5].map((n,i)=>cyl(150, 42+i*40, n)).join(""); h = 252; fy = 240; }
+    else if (layout === "i6") { body = [1,2,3,4,5,6].map((n,i)=>cyl(150, 42+i*40, n)).join(""); h = 292; fy = 280; }
+    else if (layout === "v6_odd") body = [1,3,5].map((n,i)=>cyl(106+i*44, 52, n)).join("") + [2,4,6].map((n,i)=>cyl(106+i*44, 108, n)).join("");
+    else if (layout === "v6_seq") body = [1,2,3].map((n,i)=>cyl(106+i*44, 52, n)).join("") + [4,5,6].map((n,i)=>cyl(106+i*44, 108, n)).join("");
+    else if (layout === "v8_gm") body = [1,3,5,7].map((n,i)=>cyl(90+i*44, 52, n)).join("") + [2,4,6,8].map((n,i)=>cyl(90+i*44, 108, n)).join("");
+    else if (layout === "v8_ford") body = [1,2,3,4].map((n,i)=>cyl(90+i*44, 52, n)).join("") + [5,6,7,8].map((n,i)=>cyl(90+i*44, 108, n)).join("");
+    else body = cyl(105,52,2)+cyl(105,108,4)+cyl(195,52,1)+cyl(195,108,3);
+    $("cylSvgBox").innerHTML = `<svg viewBox="0 0 300 ${h}" width="320"><text x="150" y="18" text-anchor="middle" fill="var(--cyan)" font-size="11" font-weight="700">${topLbl}</text>${body}<text x="150" y="${fy}" text-anchor="middle" fill="var(--muted)" font-size="10">${botLbl}</text></svg>`;
+  }
+  populateCgCountOptions();
+  populateCylPresets();
+  $("cylPreset").onchange = () => renderCyl(true);
+  $("cylLayout").onchange = () => {
+    if ($("cylLayout").value === "custom") cgSelectedIdx = -1;
+    renderCyl(false);
+  };
+  $("cgShape").onchange = () => {
+    cgState.shape = $("cgShape").value;
+    if (cgState.shape === "vblock" && cgState.count % 2 !== 0) cgState.count = Math.min(12, cgState.count + 1);
+    cgState.nums = Array.from({ length: cgState.count }, (_, i) => (Number.isInteger(cgState.nums[i]) && cgState.nums[i] > 0) ? cgState.nums[i] : (i + 1));
+    cgSelectedIdx = -1;
+    renderCyl(false);
+  };
+  $("cgCount").onchange = () => {
+    cgState.count = Number($("cgCount").value) || 6;
+    cgState.nums = Array.from({ length: cgState.count }, (_, i) => (Number.isInteger(cgState.nums[i]) && cgState.nums[i] > 0) ? cgState.nums[i] : (i + 1));
+    cgSelectedIdx = -1;
+    renderCyl(false);
+  };
+  $("cgOrient").onchange = () => { cgState.orient = $("cgOrient").value; renderCyl(false); };
+  $("cgB1Label").oninput = () => { cgState.b1Label = $("cgB1Label").value; renderCyl(false); };
+  $("cgB2Label").oninput = () => { cgState.b2Label = $("cgB2Label").value; renderCyl(false); };
+  $("cgResetOrderBtn").onclick = () => {
+    cgState.nums = Array.from({ length: cgState.count }, (_, i) => i + 1);
+    cgSelectedIdx = -1;
+    renderCyl(false);
+    toast("Cylinder order reset 1…" + cgState.count);
+  };
+  $("cgApplyNumBtn").onclick = () => {
+    if (cgSelectedIdx < 0 || cgSelectedIdx >= cgState.count) return;
+    const v = Number($("cgNumInput").value);
+    if (!Number.isInteger(v) || v < 1 || v > 99) return toast("Enter a whole number (1–99)");
+    cgState.nums[cgSelectedIdx] = v;
+    cgSelectedIdx = -1;
+    renderCyl(false);
+    beep(660);
+  };
+  $("cgIncNumBtn").onclick = () => {
+    if (cgSelectedIdx < 0 || cgSelectedIdx >= cgState.count) return;
+    cgState.nums[cgSelectedIdx] = (cgState.nums[cgSelectedIdx] % 12) + 1;
+    $("cgNumInput").value = cgState.nums[cgSelectedIdx];
+    renderCyl(false);
+    beep(620);
+  };
+  $("cylNewBtn").onclick = () => { cylCreatingNew = true; $("cylName").value = ""; $("cylOrder").value = ""; $("cylName").focus(); toast("Enter name, firing order & layout, then click Save Engine"); };
+  $("cylOrder").addEventListener("input", () => { cylWarnAckKey = ""; syncCylWarning(); });
+  $("cylSaveBtn").onclick = () => {
+    const name = $("cylName").value.trim(), order = $("cylOrder").value.trim(), layout = $("cylLayout").value;
+    if (!name || !order) { toast("Enter Engine Name & Firing Order"); return; }
+    const info = syncCylWarning();
+    const dupInfo = layout === "custom" ? inspectCustomGridDuplicates() : { dups: [], missing: [] };
+    const ackKey = `${name}|${order}|${layout}|${layout === "custom" ? cgState.nums.slice(0, cgState.count).join(",") : ""}`;
+    if ((info.warnings.length || dupInfo.dups.length) && cylWarnAckKey !== ackKey) {
+      cylWarnAckKey = ackKey;
+      toast(dupInfo.dups.length ? `Duplicate cylinder(s): ${dupInfo.dups.join(", ")} — click Save Engine again to override` : "Review firing-order warning — click Save Engine again to override");
+      return;
+    }
+    cylWarnAckKey = "";
+    const gridCopy = layout === "custom" ? JSON.parse(JSON.stringify(normalizeCustomGrid(cgState))) : undefined;
+    const curId = $("cylPreset").value, existing = !cylCreatingNew ? state.customEngines.find(e => e.id === curId) : null;
+    if (existing) {
+      existing.name = name; existing.order = order; existing.layout = layout;
+      if (gridCopy) existing.customGrid = gridCopy; else delete existing.customGrid;
+      save(); populateCylPresets(existing.id); renderCyl(true); toast("Engine updated!");
+    } else {
+      const id = "cust_" + Date.now();
+      const rec = { id, name, order, layout, note: "Custom user preset" };
+      if (gridCopy) rec.customGrid = gridCopy;
+      state.customEngines.push(rec); cylCreatingNew = false;
+      save(); populateCylPresets(id); renderCyl(true); toast("Custom engine saved!");
+    }
+    beep(720);
+  };
+  $("cylDelBtn").onclick = () => {
+    const curId = $("cylPreset").value, idx = state.customEngines.findIndex(e => e.id === curId);
+    if (idx < 0) { toast("Built-in presets cannot be deleted"); return; }
+    const old = state.customEngines.splice(idx, 1)[0];
+    save(); populateCylPresets(); renderCyl(true);
+    toast("Engine deleted", () => { state.customEngines.splice(idx, 0, old); save(); populateCylPresets(old.id); renderCyl(true); });
+  };
+
+  /* Misfire Coil / Plug Swapper (Decoupled from Engine Preset Cylinder Count) */
+  function renderSwaps() {
+    $("swTable").innerHTML = state.swaps.length ? state.swaps.map((s, i) => `
+      <tr>
+        <td><b>${escapeHtml(s.part)}</b></td><td>Cyl ${escapeHtml(s.from)} → Cyl ${escapeHtml(s.to)}</td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn btn-sm" onclick="window.__roSwap(${i})" title="Add note to active RO">→ RO</button>
+          <button class="btn btn-sm" onclick="window.__pinSwap(${i})" title="Pin swap">📌</button>
+          <button class="btn btn-sm btn-bad" onclick="window.__delSwap(${i})" title="Remove">×</button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="3" class="muted">No swaps logged yet.</td></tr>`;
+  }
+  window.__roSwap = i => { const s = state.swaps[i]; if (s) addRo(`Swapped ${s.part}: Cyl ${s.from} → Cyl ${s.to} to retest misfire.`); };
+  window.__pinSwap = i => { const s = state.swaps[i]; if (s) pinItem(`${s.part}: Cyl ${s.from} → Cyl ${s.to}`); };
+  window.__delSwap = i => { const old = state.swaps.splice(i, 1)[0]; save(); renderSwaps(); renderHome(); toast("Swap removed", () => { state.swaps.splice(i, 0, old); save(); renderSwaps(); }); };
+  $("swAddBtn").onclick = () => {
+    const rawFrom = String($("swFrom").value || "").trim();
+    const rawTo = String($("swTo").value || "").trim();
+    if (!/^[1-9]\d*$/.test(rawFrom) || !/^[1-9]\d*$/.test(rawTo)) {
+      toast("Enter positive whole numbers for From and To cylinders");
+      return;
+    }
+    const fromNum = Number(rawFrom), toNum = Number(rawTo);
+    if (fromNum === toNum) {
+      toast("From and To cylinders must be different");
+      return;
+    }
+    state.swaps.unshift({ part: $("swPart").value, from: String(fromNum), to: String(toNum) });
+    save(); renderSwaps(); beep(680); toast("Swap logged!");
+  };
+
+  /* Scratchpad & Validated JSON Backup/Restore */
+  $("scratch").value = state.scratch || "";
+  $("scratch").oninput = () => { state.scratch = $("scratch").value; save(); };
+  $("pinScratchBtn").onclick = () => { const t = $("scratch").value.trim().slice(0, 60); if (t) pinItem(t); };
+  $("exportJsonBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }), url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `bay_command_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Backup .json exported!");
+  };
+  function closeImportModal() { pendingImportState = null; $("importConfirmModal").classList.remove("open"); $("importFile").value = ""; }
+  $("closeImportModalBtn").onclick = closeImportModal; $("cancelImportBtn").onclick = closeImportModal;
+  $("confirmImportBtn").onclick = () => {
+    if (!pendingImportState) return closeImportModal();
+    try {
+      const currentRaw = localStorage.getItem(KEY);
+      if (currentRaw) localStorage.setItem(RECOVERY_KEY, currentRaw);
+      state = pendingImportState; save(); closeImportModal(); location.reload();
+    } catch { toast("Import failed — existing data untouched"); closeImportModal(); }
+  };
+  $("importJsonBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const errEl = $("importErrMsg"); errEl.style.display = "none";
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(String(r.result));
+        const res = validateImportPayload(parsed);
+        if (!res.ok) { errEl.textContent = `Import rejected: ${res.error} Existing data is untouched.`; errEl.style.display = "block"; toast(`Import rejected: ${res.error}`); $("importFile").value = ""; return; }
+        pendingImportState = res.state;
+        const sm = res.summary;
+        $("importSummaryText").textContent = `Replace current data (${state.bays.length} bays, ${state.frJobs.length} jobs, ${state.pins.length} pins) with imported backup (${sm.bays} bays, ${sm.jobs} jobs, ${sm.pins} pins, ${sm.engines} custom engines${sm.vLegacy ? ", V34 legacy format" : ""})?`;
+        $("importConfirmModal").classList.add("open");
+      } catch { errEl.textContent = "Import rejected: Malformed JSON file. Existing data is untouched."; errEl.style.display = "block"; toast("Invalid backup JSON"); $("importFile").value = ""; }
+    };
+    r.readAsText(f);
+  };
+
+  /* Easter Egg Modal */
+  function showEgg(title, msg, freq = 520) { $("eggTitle").textContent = title; $("eggMsg").textContent = msg; $("eggModal").classList.add("open"); beep(freq, 0.08); }
+  function closeEgg() { $("eggModal").classList.remove("open"); }
+  $("closeEggBtn").onclick = closeEgg; $("okEggBtn").onclick = closeEgg;
+  $("eggModal").addEventListener("click", e => { if (e.target === $("eggModal")) closeEgg(); });
+
+  /* Smart Command Bar (Ctrl+K) + 9 Easter Eggs */
+  const cmdInput = $("cmdInput"), cmdDd = $("cmdDd");
+  let cmdIdx = -1, cmdItems = [];
+  function renderCmdDd() {
+    const q = cmdInput.value.trim().toLowerCase();
+    cmdItems = Object.keys(TAB_NAMES).filter(id => !q || TAB_NAMES[id].toLowerCase().includes(q) || id.includes(q)).map(id => ({ label: TAB_NAMES[id], sub: "Tool", act: () => switchTab(id) }));
+    if (q.length >= 2) DTCS.filter(d => d[0].toLowerCase().includes(q) || d[1].toLowerCase().includes(q)).slice(0, 4).forEach(d => cmdItems.push({ label: d[0], sub: d[1], act: () => { $("dtcSearch").value = d[0]; renderDtc(); switchTab("dtc"); } }));
+    cmdDd.innerHTML = cmdItems.map((it, i) => `<div class="cmd-item ${i===cmdIdx?"active":""}" data-i="${i}"><span>${escapeHtml(it.label)}</span><small>${escapeHtml(it.sub)}</small></div>`).join("");
+    cmdDd.classList.toggle("open", cmdItems.length > 0 && document.activeElement === cmdInput);
+    cmdDd.querySelectorAll(".cmd-item").forEach(el => { el.onmousedown = () => { cmdItems[Number(el.dataset.i)].act(); cmdInput.value = ""; cmdDd.classList.remove("open"); }; });
+  }
+  cmdInput.onfocus = renderCmdDd; cmdInput.oninput = () => { cmdIdx = -1; renderCmdDd(); };
+  cmdInput.onblur = () => setTimeout(() => cmdDd.classList.remove("open"), 150);
+  cmdInput.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdIdx = Math.min(cmdItems.length - 1, cmdIdx + 1); renderCmdDd(); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); cmdIdx = Math.max(0, cmdIdx - 1); renderCmdDd(); return; }
+    if (e.key === "Escape") { cmdDd.classList.remove("open"); cmdInput.blur(); return; }
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const q = cmdInput.value.trim(); if (!q) return;
+    const ql = q.toLowerCase();
+    if (/\bken\b/.test(ql)) { showEgg("Ken Spotted", "Ken spotted! Double-check the torque wrench before he leaves it on a fender.", 440); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/\b(bro|brother|my brother)\b/.test(ql)) { showEgg("Respect, Brother", "Respect, brother — keep those knuckles out of the fan shroud! 👊", 740); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/\b(winner|bay dash pro|champion|1st)\b/.test(ql)) { showEgg("🏆 Champion", "BAY COMMAND CHAMPION — 100% Flat-Rate Efficiency!", 880); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/\b10\s*mm\b/.test(ql)) { showEgg("10mm Missing", "10mm socket not found. Check the subframe, the abyss, or Ken's toolbox.", 320); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/ugga\s*dugga/.test(ql)) { showEgg("Ugga-Dugga Warning", "Spec: 3 ugga-duggas past tight = sheared bolt. Use a torque wrench!", 360); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/blinker\s*fluid/.test(ql)) { showEgg("Blinker Fluid Spec", "Blinker fluid spec: 0W-Imaginary. Top off right next to the muffler bearings.", 520); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/muffler\s*bearings?/.test(ql)) { showEgg("❤️ Muffler Bearing Spec", "Status: Permanently out of stock — right next to the blinker fluid. Dedicated to my wife, who fell for it as a new tech. Wouldn't be this blessed without you. Love you to death!", 660); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/check\s*engine/.test(ql)) { showEgg("Check Engine Light", "Piece of black electrical tape will clear that in 0.1 flat-rate hours.", 480); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/zip\s*tie/.test(ql)) { showEgg("Zip-Tie Torque Spec", "Structural zip-tie torque spec: Until it stops clicking or snaps.", 580); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/^[pcbu]\d{4}$/i.test(q)) { $("dtcSearch").value = q; renderDtc(); switchTab("dtc"); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/^\d{3}\/\d{2}[rR]?\d{2}$/.test(q)) { $("tNew").value = q.toUpperCase(); updateTire(); switchTab("tire"); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/ft[- ]?lb/i.test(q)) { $("tqVal").value = parseFloat(q) || 0; $("tqUnit").value = "ftlb"; updateTq(); switchTab("torque"); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/nm/i.test(q)) { $("tqVal").value = parseFloat(q) || 0; $("tqUnit").value = "nm"; updateTq(); switchTab("torque"); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/\//.test(q)) { $("wrSys").value = "sae"; $("wrVal").value = q; updateWr(); switchTab("wrench"); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (/mm/i.test(q)) { $("wrSys").value = "mm"; $("wrVal").value = parseFloat(q) || 13; updateWr(); switchTab("wrench"); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (cmdIdx >= 0 && cmdItems[cmdIdx]) { cmdItems[cmdIdx].act(); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    if (cmdItems.length) { cmdItems[0].act(); cmdInput.value = ""; cmdDd.classList.remove("open"); return; }
+    toast(`No match for "${q}"`);
+  });
+  window.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); cmdInput.focus(); }
+    if (e.key === "Escape") { closeEgg(); closeSidebar(); closeImportModal(); closePinModal(); $("settingsModal").classList.remove("open"); }
+  });
+
+  /* TAB 0: Bay Command Home */
+  const TAB_ICONS = { home:"🏠", torque:"🔧", seq:"🔩", wrench:"📏", tire:"🛞", diag:"⚡", conv:"📐", dtc:"🔍", cyl:"🔥", ro:"📋", frlog:"⏱", notes:"📝" };
+  const DEFAULT_HOME_FAVS = ["torque","wrench","diag","dtc","cyl","ro","tire","seq"];
+  function renderHome() {
+    const elBays = $("homeBayCount");
+    if (!elBays) return;
+    const bays = state.bays || [];
+    elBays.textContent = String(bays.length);
+    let tot = 0, unflag = 0;
+    (state.frJobs || []).forEach(j => {
+      const h = parseFloat(j.hrs) || 0;
+      tot += h;
+      if (!j.flagged) unflag += h;
+    });
+    $("homeFrTotal").textContent = tot.toFixed(1) + " hrs";
+    $("homeFrUnflag").textContent = unflag.toFixed(1) + " hrs";
+    $("homeTimerVal").textContent = fmtMs(getElapsedMs());
+    $("homeDateLabel").textContent = new Date().toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric" }) + " · V35.4.12";
+
+    const favGrid = $("homeFavGrid");
+    if (favGrid) {
+      const favs = (state.favs || []).filter(id => id !== "home" && TAB_NAMES[id]);
+      const showFavs = favs.length ? favs : DEFAULT_HOME_FAVS;
+      $("homeFavHint").textContent = favs.length ? `${favs.length} favorited — star/unstar in sidebar` : "Defaults shown — star tools in sidebar to customize";
+      favGrid.innerHTML = showFavs.map(id => `<button class="btn" onclick="window.__swTab('${id}')">${TAB_ICONS[id] || "•"} ${escapeHtml(TAB_NAMES[id])}</button>`).join("");
+    }
+
+    $("homeBayList").innerHTML = bays.length ? bays.map((b, i) => {
+      const title = b.veh || `Bay ${i + 1}`;
+      const meta = (b.meta || "").trim();
+      const concern = (b.concern || "").trim();
+      const snippet = concern ? (concern.length > 90 ? concern.slice(0, 90) + "…" : concern) : "No concern logged yet";
+      return `<button class="bay-preview-card ${i===state.bayIdx?"active":""}" onclick="window.__selBay(${i});window.__swTab('ro')">
+        <div class="bay-preview-top"><span>${escapeHtml(title)}</span><span class="muted" style="font-size:11px">${i===state.bayIdx?"ACTIVE":"Open →"}</span></div>
+        ${meta ? `<div class="bay-preview-meta">${escapeHtml(meta)}</div>` : ""}
+        <div class="bay-preview-concern">${escapeHtml(snippet)}</div>
+      </button>`;
+    }).join("") : `<span class="muted">No active bays.</span>`;
+
+    const pinList = $("homePinList");
+    if ((state.pins || []).length) {
+      pinList.innerHTML = state.pins.map((p, i) => `<span class="pin-chip" data-hpin="${i}">${escapeHtml(p)}</span>`).join("");
+      pinList.querySelectorAll("[data-hpin]").forEach(el => {
+        el.onclick = () => window.copyText(state.pins[Number(el.dataset.hpin)] || "");
+      });
+    } else {
+      pinList.innerHTML = `<span class="muted">No pinned notes yet.</span>`;
+    }
+  }
+
+  /* Boot */
+  applyTheme(); syncFavStars(); renderFavBar(); renderPins(); updateFrUi();
+  updateTq(); window.updateCf(); renderSeq(); updateWr(); updateTire(); updateGear();
+  updateDiag(); updateConv(); renderDt(); renderDtc(); renderRo(); renderFrJobs(); renderCyl(); renderSwaps();
+  let startTab = "home";
+  if (state.startupScreen === "last") {
+    const last = (state.recents || []).find(id => id !== "home" && TAB_NAMES[id]);
+    startTab = last || "home";
+  }
+  switchTab(startTab, true);
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+</script>
+</body>
+</html>
